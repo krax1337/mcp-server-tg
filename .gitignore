@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+scratch/
+.env
+*.log
+*.session
+*.db
+*.db-wal
+*.db-shm

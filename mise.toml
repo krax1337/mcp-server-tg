@@ -1,0 +1,25 @@
+# Tools and entry points for this project: `mise install`, then `mise run setup` once.
+[tools]
+node = "26.13.0"
+prek = "0.5.10"
+gitleaks = "8.30.1"
+
+[tasks.setup]
+description = "Install the dependencies from the lockfile and the git hooks"
+run = ["npm ci --ignore-scripts", "prek install"]
+
+[tasks.build]
+description = "Compile src/ into dist/"
+run = "npm run build"
+
+[tasks.typecheck]
+description = "Type-check src/ and test/"
+run = "npm run typecheck"
+
+[tasks.test]
+description = "Run the tests (offline, against the fake Telegram in test/)"
+run = "npm test"
+
+[tasks.check]
+description = "Everything CI runs: typecheck, tests, build"
+run = ["npm run typecheck", "npm test", "npm run build"]
