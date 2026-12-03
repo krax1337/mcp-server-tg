@@ -1,5 +1,5 @@
 {
-  "name": "@krax1337/mcp-server-telegram",
+  "name": "mcp-server-tg",
   "version": "0.1.0",
   "private": true,
   "description": "MCP server for a personal Telegram account: read chats, search, catch up on unread, draft and send, with the dangerous parts off by default",
@@ -12,15 +12,15 @@
   ],
   "license": "MIT",
   "author": "Asanali Bulatov",
-  "homepage": "https://github.com/krax1337/mcp-server-telegram#readme",
+  "homepage": "https://github.com/krax1337/mcp-server-tg#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/krax1337/mcp-server-telegram.git"
+    "url": "git+https://github.com/krax1337/mcp-server-tg.git"
   },
-  "bugs": "https://github.com/krax1337/mcp-server-telegram/issues",
+  "bugs": "https://github.com/krax1337/mcp-server-tg/issues",
   "type": "module",
   "bin": {
-    "mcp-server-telegram": "dist/index.js"
+    "mcp-server-tg": "dist/index.js"
   },
   "files": [
     "dist",

@@ -324,7 +324,7 @@ export async function chats(config: Config, version: string): Promise<number> {
 export async function logout(config: Config, version: string): Promise<void> {
   const terminal = new Terminal();
   const credentials = resolveCredentials(config);
-  const REMOVE_BY_HAND = 'Remove "mcp-server-telegram" yourself in Telegram -> Settings -> Devices.';
+  const REMOVE_BY_HAND = 'Remove "mcp-server-tg" yourself in Telegram -> Settings -> Devices.';
   if (credentials && pathExists(config.sessionFile)) {
     const client = createClient({ ...credentials, sessionFile: config.sessionFile, version, proxy: config.proxy, logLevel: config.logLevel });
     try {

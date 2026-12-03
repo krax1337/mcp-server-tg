@@ -30,11 +30,11 @@ describe('loadConfig defaults', () => {
   });
 
   it('places profiles under XDG_CONFIG_HOME when TELEGRAM_MCP_HOME is unset, and under ~/.config otherwise', () => {
-    expect(loadConfig([], { XDG_CONFIG_HOME: '/xdg' }).profileDir).toBe(join('/xdg', 'mcp-server-telegram', 'default'));
-    expect(loadConfig([], {}).profileDir).toBe(join(homedir(), '.config', 'mcp-server-telegram', 'default'));
+    expect(loadConfig([], { XDG_CONFIG_HOME: '/xdg' }).profileDir).toBe(join('/xdg', 'mcp-server-tg', 'default'));
+    expect(loadConfig([], {}).profileDir).toBe(join(homedir(), '.config', 'mcp-server-tg', 'default'));
     expect(loadConfig([], { TELEGRAM_MCP_HOME: '~/tg', XDG_CONFIG_HOME: '/xdg' }).profileDir).toBe(join(homedir(), 'tg', 'default'));
     // A relative XDG_CONFIG_HOME is invalid by its own specification.
-    expect(loadConfig([], { XDG_CONFIG_HOME: 'relative/xdg' }).profileDir).toBe(join(homedir(), '.config', 'mcp-server-telegram', 'default'));
+    expect(loadConfig([], { XDG_CONFIG_HOME: 'relative/xdg' }).profileDir).toBe(join(homedir(), '.config', 'mcp-server-tg', 'default'));
   });
 
   it('turns the audit log off only when asked', () => {
@@ -98,7 +98,7 @@ describe('TELEGRAM_* variables that are not settings', () => {
   });
 
   it('says how to start the server when another program needs the variable', () => {
-    expect(() => loadConfig([], { ...BASE, TELEGRAM_SESSION_STRING: 'x' })).toThrow('start this server without it: env -u TELEGRAM_SESSION_STRING mcp-server-telegram');
+    expect(() => loadConfig([], { ...BASE, TELEGRAM_SESSION_STRING: 'x' })).toThrow('start this server without it: env -u TELEGRAM_SESSION_STRING mcp-server-tg');
   });
 
   it.each(['TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_NAME', 'TELEGRAM_WEBHOOK_URL', 'TELEGRAM_TOKEN'])('leaves %s, which a bot of some other program uses, alone', (name) => {

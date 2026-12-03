@@ -24,7 +24,7 @@ const LEVEL_NAMES = ['', 'error', 'warn', 'info', 'debug', 'verbose'];
  */
 class StderrPlatform extends NodePlatform {
   override log: NodePlatform['log'] = (_color, level, tag, fmt, args) => {
-    process.stderr.write(`[mcp-server-telegram] mtcute ${LEVEL_NAMES[level] ?? level} [${tag}] ${format(fmt, ...args)}\n`);
+    process.stderr.write(`[mcp-server-tg] mtcute ${LEVEL_NAMES[level] ?? level} [${tag}] ${format(fmt, ...args)}\n`);
   };
 }
 
@@ -48,7 +48,7 @@ export function createClient(settings: ClientSettings, purpose: 'serve' | 'login
     logLevel: settings.logLevel,
     // This is the name the session carries in Telegram > Settings > Devices, where it can be revoked.
     initConnectionOptions: {
-      deviceModel: `mcp-server-telegram (${Object.hasOwn(OS_NAMES, os) ? OS_NAMES[os] : os})`,
+      deviceModel: `mcp-server-tg (${Object.hasOwn(OS_NAMES, os) ? OS_NAMES[os] : os})`,
       systemVersion: `Node.js ${process.versions.node}`,
       appVersion: settings.version,
     },

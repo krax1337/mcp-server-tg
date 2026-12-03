@@ -213,10 +213,10 @@ describe('status: the chats the configuration names', () => {
     const lines: string[] = [];
     await checkChatLists(h.service, (line) => lines.push(line));
     expect(lines).toEqual([
-      "WARN  TELEGRAM_EXCLUDE_CHATS: 3001 is none of this account's chats, so it hides none of them. Compare with `mcp-server-telegram chats`.",
+      "WARN  TELEGRAM_EXCLUDE_CHATS: 3001 is none of this account's chats, so it hides none of them. Compare with `mcp-server-tg chats`.",
       'NOTE  TELEGRAM_CHATS: @alice_k is user 2001 today. Write 2001 instead to keep it that chat: a username can change hands.',
       'NOTE  TELEGRAM_CHATS: @open_channel is channel -1005002000002 today. Write -1005002000002 instead to keep it that chat: a username can change hands.',
-      "WARN  TELEGRAM_CHATS: @nobody_here is none of this account's chats. Compare with `mcp-server-telegram chats`.",
+      "WARN  TELEGRAM_CHATS: @nobody_here is none of this account's chats. Compare with `mcp-server-tg chats`.",
     ]);
   });
 });

@@ -46,13 +46,13 @@ export interface Config {
   callTimeoutMs: number;
 }
 
-export const USAGE = `mcp-server-telegram — MCP server for a personal Telegram account
+export const USAGE = `mcp-server-tg — MCP server for a personal Telegram account
 
-Usage: mcp-server-telegram [--profile NAME]     serve MCP on stdio (what the MCP client runs)
-       mcp-server-telegram login [--qr|--phone] sign in from your own terminal
-       mcp-server-telegram status               check the session and print the access rules
-       mcp-server-telegram chats [TEXT]         print the ids of your chats, for the lists below
-       mcp-server-telegram logout               end the Telegram session and delete it locally
+Usage: mcp-server-tg [--profile NAME]     serve MCP on stdio (what the MCP client runs)
+       mcp-server-tg login [--qr|--phone] sign in from your own terminal
+       mcp-server-tg status               check the session and print the access rules
+       mcp-server-tg chats [TEXT]         print the ids of your chats, for the lists below
+       mcp-server-tg logout               end the Telegram session and delete it locally
 
 The server starts read-only and only sees conversations the account already has.
 
@@ -70,9 +70,9 @@ Access (environment):
 Setup (environment):
   TELEGRAM_API_ID, TELEGRAM_API_HASH   From https://my.telegram.org (optional once \`login\` stored them)
   TELEGRAM_PROFILE          Account profile name (default: default)
-  TELEGRAM_MCP_HOME         Where profiles live, absolute path (default ~/.config/mcp-server-telegram)
+  TELEGRAM_MCP_HOME         Where profiles live, absolute path (default ~/.config/mcp-server-tg)
   TELEGRAM_PROXY            socks5://, socks4://, http(s):// or an MTProxy link
-  TELEGRAM_DOWNLOAD_DIR     Where download_media saves, absolute path (default ~/Downloads/mcp-server-telegram)
+  TELEGRAM_DOWNLOAD_DIR     Where download_media saves, absolute path (default ~/Downloads/mcp-server-tg)
   TELEGRAM_MAX_DOWNLOAD_MB  Largest file download_media accepts (default 20)
   TELEGRAM_AUDIT_LOG        off = do not record changes in <profile>/audit.log
   TELEGRAM_TIMEOUT          Seconds one Telegram request may take (default 45)
@@ -225,7 +225,7 @@ export function loadConfig(argv: string[], env: NodeJS.ProcessEnv): Config {
   }
   // The XDG specification says a relative XDG_CONFIG_HOME is to be ignored.
   const xdg = env.XDG_CONFIG_HOME?.trim();
-  const home = directory(env, 'TELEGRAM_MCP_HOME', join(xdg && isAbsolute(xdg) ? xdg : join(homedir(), '.config'), 'mcp-server-telegram'));
+  const home = directory(env, 'TELEGRAM_MCP_HOME', join(xdg && isAbsolute(xdg) ? xdg : join(homedir(), '.config'), 'mcp-server-tg'));
   const profileDir = join(home, profile);
 
   const apiIdRaw = env.TELEGRAM_API_ID?.trim();
@@ -274,7 +274,7 @@ export function loadConfig(argv: string[], env: NodeJS.ProcessEnv): Config {
     sendPerMinute: integer(env, 'TELEGRAM_SEND_PER_MINUTE', 5, 1, 60),
     sendPerDay: integer(env, 'TELEGRAM_SEND_PER_DAY', 100, 1, 5000),
     auditFile: flag(env, 'TELEGRAM_AUDIT_LOG', true) ? join(profileDir, 'audit.log') : null,
-    downloadDir: directory(env, 'TELEGRAM_DOWNLOAD_DIR', join(homedir(), 'Downloads', 'mcp-server-telegram')),
+    downloadDir: directory(env, 'TELEGRAM_DOWNLOAD_DIR', join(homedir(), 'Downloads', 'mcp-server-tg')),
     maxDownloadBytes: integer(env, 'TELEGRAM_MAX_DOWNLOAD_MB', 20, 1, 2000) * 1024 * 1024,
     // Levels 4 and 5 print whole Telegram objects, message text included, so they are not offered.
     logLevel: integer(env, 'TELEGRAM_LOG_LEVEL', 2, 0, 3),

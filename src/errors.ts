@@ -84,7 +84,7 @@ const script = process.argv[1] ?? '';
  * How to start this program on this machine, for messages that tell the user to run a command:
  * the installed name, or `node <path>` when it runs from a clone.
  */
-export const COMMAND = /[\\/]dist[\\/]index\.js$/.test(script) ? `node ${/\s/.test(script) ? JSON.stringify(script) : script}` : 'mcp-server-telegram';
+export const COMMAND = /[\\/]dist[\\/]index\.js$/.test(script) ? `node ${/\s/.test(script) ? JSON.stringify(script) : script}` : 'mcp-server-tg';
 
 export const NOT_LOGGED_IN = 'This server is not logged in to Telegram yet.';
 export const LOGIN_HELP = `Run \`${COMMAND} login\` in a terminal (it never runs through the agent), then restart this MCP server.`;

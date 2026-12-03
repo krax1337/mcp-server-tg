@@ -70,7 +70,7 @@ describe('MCP surface', () => {
     harness = await connect({ withoutCredentials: true });
     const result = await harness.callRaw('get_me');
     expect(result.isError).toBe(true);
-    expect(result.text).toContain('mcp-server-telegram login');
+    expect(result.text).toContain('mcp-server-tg login');
   });
 
   it('explains that a login is needed when there is no session', async () => {
@@ -112,8 +112,8 @@ describe('MCP surface', () => {
     const { access } = await harness.call('get_me');
     expect(access).toMatchObject({
       config_warnings: [
-        "TELEGRAM_EXCLUDE_CHATS: 1 of its ids is none of this account's chats. Ask the user to run `mcp-server-telegram status`, which names them.",
-        "TELEGRAM_SEND_CHATS: 2 of its ids are none of this account's chats. Ask the user to run `mcp-server-telegram status`, which names them.",
+        "TELEGRAM_EXCLUDE_CHATS: 1 of its ids is none of this account's chats. Ask the user to run `mcp-server-tg status`, which names them.",
+        "TELEGRAM_SEND_CHATS: 2 of its ids are none of this account's chats. Ask the user to run `mcp-server-tg status`, which names them.",
       ],
     });
     // Which chat the user tried to hide is not the model's to know.

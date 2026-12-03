@@ -1,4 +1,4 @@
-# mcp-server-telegram
+# mcp-server-tg
 
 MCP server over stdio that gives an agent one personal Telegram account through mtcute. It is read-only by default, and every rule in the README's "Security model" is enforced in code: that safety is the product. Tools live in `src/tools/`, all access rules in `src/telegram/service.ts` and `src/safety/`, the only code that talks to Telegram in `src/telegram/mtcute-gateway.ts`. Commands are the tasks in `mise.toml`.
 

@@ -12,7 +12,7 @@ import { ToolContext } from './tools/context.js';
 process.umask(0o077);
 
 // stdout belongs to the MCP protocol; every diagnostic goes to stderr.
-const log = (message: string) => console.error(`[mcp-server-telegram] ${message}`);
+const log = (message: string) => console.error(`[mcp-server-tg] ${message}`);
 
 /** The stdio transport, reporting when the connection is gone: the client closed its end, a write failed, or the server closed it. */
 class WatchedTransport extends StdioServerTransport {

@@ -93,7 +93,7 @@ export async function login(config: Config, version: string): Promise<void> {
     remember(user);
     terminal.say();
     terminal.say(`Logged in as ${who(user)}.`);
-    terminal.say(`Session saved in ${config.profileDir} (private to your user). It shows up in Telegram -> Settings -> Devices as "mcp-server-telegram".`);
+    terminal.say(`Session saved in ${config.profileDir} (private to your user). It shows up in Telegram -> Settings -> Devices as "mcp-server-tg".`);
     terminal.say(`Next: \`${COMMAND} status\` checks it; then add the server to your MCP client. It starts read-only.`);
   } catch (error) {
     // Ctrl-C at a prompt is the user's decision, not a failure to translate.

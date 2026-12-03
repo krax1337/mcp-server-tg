@@ -4,7 +4,7 @@
 
 **Your own Telegram account for your AI agent.** It reads, searches and catches you up on your chats, and only when you allow it, drafts and sends.
 
-[![CI](https://github.com/krax1337/mcp-server-telegram/actions/workflows/ci.yml/badge.svg)](https://github.com/krax1337/mcp-server-telegram/actions/workflows/ci.yml)
+[![CI](https://github.com/krax1337/mcp-server-tg/actions/workflows/ci.yml/badge.svg)](https://github.com/krax1337/mcp-server-tg/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.13-brightgreen)](package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -28,7 +28,7 @@
 Unofficial project, not affiliated with Telegram.
 
 > [!NOTE]
-> The package is private and not on npm yet. Run it from a clone. Its behaviour against Telegram is type-checked against mtcute and tested offline against a fake Telegram. After you log in, `mcp-server-telegram status` is the end-to-end check against your real account.
+> The package is private and not on npm yet. Run it from a clone. Its behaviour against Telegram is type-checked against mtcute and tested offline against a fake Telegram. After you log in, `mcp-server-tg status` is the end-to-end check against your real account.
 
 ## 🚀 Setup
 
@@ -36,7 +36,7 @@ Requirements: Node.js >= 22.13 (for the built-in `node:sqlite`). [mise](https://
 
 1. **Clone and build:**
    ```sh
-   git clone https://github.com/krax1337/mcp-server-telegram && cd mcp-server-telegram
+   git clone https://github.com/krax1337/mcp-server-tg && cd mcp-server-tg
    mise install && mise run setup    # or: npm ci --ignore-scripts
    npm run build
    ```
@@ -94,7 +94,7 @@ Leave `env` empty (or drop `TELEGRAM_ALLOW`) for a read-only server. No secret g
 <summary><b>🤖 Agent setup guide</b> (instructions for the AI agent doing the install)</summary>
 
 1. Check that `node --version` is 22.13 or newer. If it isn't, stop and tell the user.
-2. Ask the user where to keep the clone, then run `git clone https://github.com/krax1337/mcp-server-telegram`, and inside it `npm ci --ignore-scripts` and `npm run build`. Use the absolute path of the clone as `<path>` below.
+2. Ask the user where to keep the clone, then run `git clone https://github.com/krax1337/mcp-server-tg`, and inside it `npm ci --ignore-scripts` and `npm run build`. Use the absolute path of the clone as `<path>` below.
 3. Ask the user to create an application at https://my.telegram.org (*API development tools*) and then run `node <path>/dist/index.js login` **in their own terminal window**. Do not run `login` yourself: it needs a real terminal and refuses a pipe. Never ask for the login code, the two-step password, `api_id` or `api_hash` in chat. If the user pastes one, tell them to keep it out of chat and continue without it.
 4. Run `node <path>/dist/index.js status`. Expect lines starting with `OK` or `SKIP`. Show the user any `WARN` line. On exit code 1, show the user the `FAIL` or `NOT SET UP` lines and stop. Do not run `chats`: it prints every chat title and is meant for the user's eyes.
 5. Register the server read-only, without `TELEGRAM_ALLOW`:
@@ -275,7 +275,7 @@ Phone numbers are not accepted as chat references, so the agent cannot look peop
 
 ### Credentials and the session
 
-`login` stores everything in a profile directory, by default `~/.config/mcp-server-telegram/<profile>/` (`$XDG_CONFIG_HOME` is honoured):
+`login` stores everything in a profile directory, by default `~/.config/mcp-server-tg/<profile>/` (`$XDG_CONFIG_HOME` is honoured):
 
 - `session.db` holds the session key, which is full access to your account.
 - `profile.json` holds `api_id`, `api_hash` and the account you logged in as.
@@ -283,7 +283,7 @@ Phone numbers are not accepted as chat references, so the agent cannot look peop
 
 The directory is created `0700` and the files `0600`. The server refuses to use them when group or others have any access, when they belong to another user, or when they are symbolic links, and prints the `chmod` that fixes it. A session that turns out to belong to a different account than the one recorded at login is refused. On Windows there are no POSIX modes, so the directory relies on your user profile's permissions.
 
-The session appears in Telegram → Settings → Devices as "mcp-server-telegram (macOS)" (or your OS). Terminating it there revokes it immediately. `mcp-server-telegram logout` ends the session at Telegram and deletes it locally, keeping the API credentials for the next login.
+The session appears in Telegram → Settings → Devices as "mcp-server-tg (macOS)" (or your OS). Terminating it there revokes it immediately. `mcp-server-tg logout` ends the session at Telegram and deletes it locally, keeping the API credentials for the next login.
 
 ### Transport and storage
 
@@ -322,9 +322,9 @@ This drives a user account, not a bot. Telegram limits user accounts that behave
 | --- | --- | --- |
 | `TELEGRAM_API_ID`, `TELEGRAM_API_HASH` | from the profile | API credentials from https://my.telegram.org. Set both or neither. They win over the ones `login` stored |
 | `TELEGRAM_PROFILE` | `default` | Profile name: one directory per Telegram account (up to 32 letters, digits, `-`, `_`) |
-| `TELEGRAM_MCP_HOME` | `$XDG_CONFIG_HOME/mcp-server-telegram`, else `~/.config/mcp-server-telegram` | Where profile directories live. An absolute path, or one starting with `~/` |
+| `TELEGRAM_MCP_HOME` | `$XDG_CONFIG_HOME/mcp-server-tg`, else `~/.config/mcp-server-tg` | Where profile directories live. An absolute path, or one starting with `~/` |
 | `TELEGRAM_PROXY` | unset | `socks5://`, `socks4://`, `http://`, `https://` or an MTProxy link (`tg://proxy?…`, `https://t.me/proxy?…`) |
-| `TELEGRAM_DOWNLOAD_DIR` | `~/Downloads/mcp-server-telegram` | Where `download_media` saves files. An absolute path, or one starting with `~/` |
+| `TELEGRAM_DOWNLOAD_DIR` | `~/Downloads/mcp-server-tg` | Where `download_media` saves files. An absolute path, or one starting with `~/` |
 | `TELEGRAM_MAX_DOWNLOAD_MB` | `20` | Largest file `download_media` accepts (1 to 2000) |
 | `TELEGRAM_AUDIT_LOG` | on | `off` stops writing `<profile dir>/audit.log` |
 | `TELEGRAM_TIMEOUT` | `45` | Seconds one request to Telegram may take (5 to 300). One step of a tool call, which can take several requests, gives up after four times that. A download and the scan of a long chat list go on for as long as data keeps arriving |
