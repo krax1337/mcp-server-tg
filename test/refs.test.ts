@@ -68,8 +68,8 @@ describe('parseChatRef accepts', () => {
 
 describe('parseChatRef refuses', () => {
   const refused: Record<string, string | number> = {
-    'a phone number': '+7 701 123 45 67',
-    'a phone number without spaces': '+77011234567',
+    'a phone number': '+1 555 555 0100',
+    'a phone number without spaces': '+15555550100',
     'an invite link with +': 'https://t.me/+AbCdEf123',
     'a bare invite link with +': 't.me/+abc',
     'a joinchat invite link': 't.me/joinchat/abc',
@@ -99,7 +99,7 @@ describe('parseChatRef refuses', () => {
 
   it('says why for invite links and phone numbers', () => {
     expect(() => parseChatRef('t.me/+abc')).toThrow(/Invite links are not accepted/);
-    expect(() => parseChatRef('+7 701 123 45 67')).toThrow(/Phone numbers are not accepted/);
+    expect(() => parseChatRef('+1 555 555 0100')).toThrow(/Phone numbers are not accepted/);
   });
 
   it('never echoes non-printable characters of the input in the error message', () => {

@@ -2,7 +2,7 @@ import { chmodSync, closeSync, mkdirSync, mkdtempSync, readdirSync, readFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { assertPrivate, ensurePrivateDir, openDownload, readPrivateFile, safeFileName, writePrivateFile } from '../src/safety/files.js';
+import { assertPrivate, ensurePrivateDir, openDownload, pathExists, readPrivateFile, removeIfExists, safeFileName, writePrivateFile } from '../src/safety/files.js';
 
 const WINDOWS = process.platform === 'win32';
 const mode = (path: string) => statSync(path).mode & 0o777;
@@ -115,6 +115,30 @@ describe('ensurePrivateDir, writePrivateFile, readPrivateFile', () => {
   });
 });
 
+describe('removeIfExists', () => {
+  it('says whether there was a file, and throws when one could not be removed', () => {
+    const path = privateFile('session.db');
+    expect(removeIfExists(path)).toBe(true);
+    expect(readdirSync(root)).toEqual([]);
+    expect(removeIfExists(path)).toBe(false);
+    // A failure other than "no such file" must not read as "there was nothing to remove".
+    mkdirSync(join(root, 'session.db-wal'));
+    expect(() => removeIfExists(join(root, 'session.db-wal'))).toThrow();
+  });
+
+  it.skipIf(WINDOWS || process.getuid?.() === 0)('pathExists says no only for a missing file, and reports a folder it may not look into', () => {
+    expect(pathExists(join(root, 'missing'))).toBe(false);
+    expect(pathExists(join(root, 'missing', 'deeper'))).toBe(false);
+    const closed = join(root, 'closed');
+    mkdirSync(closed, { mode: 0o000 });
+    try {
+      expect(() => pathExists(join(closed, 'session.db'))).toThrow(/EACCES/);
+    } finally {
+      chmodSync(closed, 0o700);
+    }
+  });
+});
+
 describe('safeFileName', () => {
   const SAFE = /^[\p{L}\p{N} ._()+@,=-]+$/u;
 
@@ -206,6 +230,12 @@ describe('openDownload', () => {
     closeSync(fd);
     expect(dirname(path)).toBe(realpathSync(dir));
     expect(readdirSync(root)).toEqual(['downloads']);
+  });
+
+  it('stops at the 51st copy of a name and says what the user can do about it', () => {
+    const dir = join(root, 'downloads');
+    for (let copy = 0; copy < 50; copy++) closeSync(openDownload(dir, 'msg42', 'report.pdf', 'file').fd);
+    expect(() => openDownload(dir, 'msg42', 'report.pdf', 'file')).toThrow('Ask the user to move or delete the earlier copies');
   });
 
   it('never overwrites: a second download with the same name gets a new path', () => {

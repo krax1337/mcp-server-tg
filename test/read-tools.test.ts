@@ -31,7 +31,7 @@ describe('list_chats', () => {
       last_message: { id: 106, date: '2026-12-03T09:40:00+00:00', text: 'See the menu', links: [{ text: 'menu', url: 'https://example.com/menu' }] },
     });
     expect(chats?.find((chat) => chat.id === IDS.family)).toMatchObject({ type: 'group', unread: 5, muted: true, last_message: { from: { id: IDS.stranger, name: 'Stranger' } } });
-    expect(chats?.find((chat) => chat.id === IDS.team)).toMatchObject({ type: 'supergroup', flags: ['forum'], pinned: true });
+    expect(chats?.find((chat) => chat.id === IDS.team)).toMatchObject({ type: 'group', flags: ['forum'], pinned: true });
     expect(chats?.find((chat) => chat.id === IDS.bob)).toMatchObject({ my_draft: 'half-typed reply to Bob', last_message: { out: true, text: 'Sure' } });
     expect(chats?.find((chat) => chat.id === IDS.me)).toMatchObject({ type: 'saved_messages', name: 'Saved Messages' });
   });
@@ -39,7 +39,7 @@ describe('list_chats', () => {
   it('finds a chat by part of its title or username', async () => {
     expect((await h.call('list_chats', { query: 'fam' })).chats?.map((chat) => chat.id)).toEqual([IDS.family]);
     expect((await h.call('list_chats', { query: '@daily_n' })).chats?.map((chat) => chat.id)).toEqual([IDS.news]);
-    expect((await h.call('list_chats', { query: 'no such chat' })).chats).toBeUndefined();
+    expect((await h.call('list_chats', { query: 'no such chat' })).chats).toEqual([]);
     // Saved Messages goes by that name in every output, so it is found by it too.
     expect((await h.call('list_chats', { query: 'saved mess' })).chats?.map((chat) => chat.id)).toEqual([IDS.me]);
   });
@@ -77,7 +77,7 @@ describe('get_messages', () => {
     expect(mine).toMatchObject({ out: true, text: 'Yes, 19:00 works' });
     expect(viewOnce?.media).toEqual({ type: 'photo', width: 1280, height: 720, view_once: true });
     expect(photo?.media).toMatchObject({ type: 'photo', viewable: true });
-    expect(file?.media).toEqual({ type: 'document', file_name: 'booking.pdf', mime_type: 'application/pdf', size: 1200 });
+    expect(file?.media).toEqual({ type: 'document', file_name: 'booking.pdf', mime_type: 'application/pdf', bytes: 1200 });
     expect(reply?.reply_to).toEqual({ id: 103 });
     expect(link?.links).toEqual([{ text: 'menu', url: 'https://example.com/menu' }]);
   });
@@ -100,7 +100,7 @@ describe('get_messages', () => {
   it('reads forward from a message with after_id', async () => {
     expect(ids((await h.call('get_messages', { chat: IDS.alice, after_id: 103, limit: 2 })).messages)).toEqual([104, 105]);
     expect(ids((await h.call('get_messages', { chat: IDS.alice, after_id: 104 })).messages)).toEqual([105, 106]);
-    expect((await h.call('get_messages', { chat: IDS.alice, after_id: 106 })).messages).toBeUndefined();
+    expect((await h.call('get_messages', { chat: IDS.alice, after_id: 106 })).messages).toEqual([]);
   });
 
   it('reads forward a full page at a time without skipping a message', async () => {
@@ -177,7 +177,7 @@ describe('search_messages', () => {
     expect(ids((await h.call('search_messages', { chat: IDS.family, from: IDS.bob })).messages)).toEqual([404, 401]);
     expect(ids((await h.call('search_messages', { chat: IDS.alice, filter: 'photo' })).messages)).toEqual([103, 102]);
     expect(ids((await h.call('search_messages', { chat: IDS.alice, query: 'e', since: '2026-12-03T09:00' })).messages)).toEqual([106, 105]);
-    expect(ids((await h.call('search_messages', { chat: IDS.family, from: 'me' })).messages)).toBeUndefined();
+    expect(ids((await h.call('search_messages', { chat: IDS.family, from: 'me' })).messages)).toEqual([]);
     // In a private chat Telegram ignores the sender and returns both sides.
     expect(ids((await h.call('search_messages', { chat: IDS.alice, from: 'me' })).messages)).toEqual([101]);
     expect(ids((await h.call('search_messages', { chat: IDS.alice, from: IDS.alice, query: 'address' })).messages)).toEqual([105]);

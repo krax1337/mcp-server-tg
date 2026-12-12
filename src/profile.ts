@@ -1,6 +1,6 @@
 import * as z from 'zod/v4';
 import type { Config } from './config.js';
-import { COMMAND } from './errors.js';
+import { quotedCommand } from './errors.js';
 import { readPrivateFile, writePrivateFile } from './safety/files.js';
 
 const profileSchema = z.object({
@@ -27,7 +27,7 @@ export function readProfile(file: string): Profile | null {
   try {
     return profileSchema.parse(JSON.parse(text));
   } catch {
-    throw new Error(`${file} is not a valid profile. Delete it and run \`${COMMAND} login\` again.`);
+    throw new Error(`${file} is not a valid profile. Delete it and run ${quotedCommand('login')} again.`);
   }
 }
 
@@ -38,7 +38,8 @@ export function writeProfile(file: string, profile: Profile): void {
 export interface Credentials {
   apiId: number;
   apiHash: string;
-  expectedUserId: number | null;
+  /** The account recorded by the last finished login, read from the profile each time it is asked. */
+  account: () => number | null;
 }
 
 /**
@@ -50,5 +51,5 @@ export function resolveCredentials(config: Config): Credentials | null {
   const apiId = config.apiId ?? profile?.apiId;
   const apiHash = config.apiHash ?? profile?.apiHash;
   if (!apiId || !apiHash) return null;
-  return { apiId, apiHash, expectedUserId: profile?.account?.id ?? null };
+  return { apiId, apiHash, account: () => readProfile(config.profileFile)?.account?.id ?? null };
 }

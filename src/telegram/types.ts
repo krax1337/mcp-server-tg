@@ -24,8 +24,8 @@ export interface RawPeer {
 export type MediaKind =
   | 'photo'
   | 'video'
-  | 'animation'
-  | 'video_note'
+  | 'gif'
+  | 'round_video'
   | 'voice'
   | 'audio'
   | 'document'
@@ -86,6 +86,10 @@ export interface RawMessage {
   chat: RawPeer | null;
   date: Date;
   editDate: Date | null;
+  /**
+   * Written by this account. Telegram's outgoing flag, and in Saved Messages also the account's own
+   * messages that are not forwards: Telegram flags nothing there as outgoing.
+   */
   outgoing: boolean;
   /** `null` when Telegram did not say who sent it. */
   sender: RawPeer | null;
@@ -108,6 +112,16 @@ export interface RawMessage {
   viaBot: string | null;
   /** Permalink, only for groups and channels. */
   link: string | null;
+  /**
+   * Inline buttons under the message, row after row. Labels and links are the sender's own
+   * words. They are shown, never pressed: there is no gateway method for that.
+   */
+  buttons: { text: Untrusted; url: Untrusted | null }[];
+  /**
+   * Waiting in the chat's Scheduled Messages (its id is a scheduled id). Telegram decides this:
+   * a send asked to wait is delivered at once when its time has passed by Telegram's clock.
+   */
+  scheduled: boolean;
 }
 
 /** Position in the dialog list, as Telegram paginates it. */
@@ -178,4 +192,16 @@ export interface RawImage {
   data: Uint8Array;
   width: number;
   height: number;
+}
+
+/** Telegram's own transcript of a voice message or round video. */
+export interface RawTranscript {
+  /** What the speaker said, as Telegram heard it. Possibly partial while `pending`. */
+  text: Untrusted;
+  /** Telegram is still working on it. */
+  pending: boolean;
+  /** Free transcriptions left for an account without Premium; `null` when Telegram does not say. */
+  trialRemaining: number | null;
+  /** When that allowance is refilled. */
+  trialResetsAt: Date | null;
 }

@@ -1,4 +1,4 @@
-import { COMMAND, UserInputError } from '../errors.js';
+import { UserInputError, quotedCommand } from '../errors.js';
 import { type ChatRef, parseListEntry } from '../telegram/refs.js';
 
 /**
@@ -70,12 +70,12 @@ export class ChatList {
       // "Family Chat" would otherwise read as the usernames @family and @chat, and the chat meant would stay visible.
       if (ref.kind === 'username' && /^\w+$/.test(entry)) {
         throw new Error(
-          `${variable}: "${entry}" is neither an id nor an @username. Chat titles do not work here: use the numeric id (\`${COMMAND} chats\` prints the ids).`,
+          `${variable}: "${entry}" is neither an id nor an @username. Chat titles do not work here: use the numeric id (${quotedCommand('chats')} prints the ids).`,
         );
       }
       if (ref.kind === 'username' && options.idsOnly) {
         throw new Error(
-          `${variable}: "${entry}" is a username, and this list takes numeric ids only. A username can be changed by its owner, and the chat would become visible again. Run \`${COMMAND} chats\` in your terminal to see the ids.`,
+          `${variable}: "${entry}" is a username, and this list takes numeric ids only. A username can be changed by its owner, and the chat would become visible again. Run ${quotedCommand('chats')} in your terminal to see the ids.`,
         );
       }
       if (ref.kind === 'self') list.self = true;
@@ -83,10 +83,6 @@ export class ChatList {
       else list.usernames.add(ref.username);
     }
     return list;
-  }
-
-  get isEmpty(): boolean {
-    return !this.any && !this.self && this.ids.size === 0 && this.usernames.size === 0;
   }
 
   /** Number of chats named one by one. */
@@ -116,7 +112,7 @@ export interface PolicyOptions {
   folder: string | null;
   /** Chats hidden no matter what. */
   deny: ChatList;
-  /** Chats send_message may deliver to. */
+  /** Chats messages, files, forwards and reactions may go to. */
   send: ChatList;
   /** Allow reading public chats by @username that the account has no conversation with. */
   publicLookup: boolean;
@@ -174,7 +170,7 @@ export class AccessPolicy {
     if (send.names(subject)) return OK;
     if (send.any && (subject.isSelf || context.known)) return OK;
     if (send.any) return deny('Messages can only be sent to existing conversations or to chats named in TELEGRAM_SEND_CHATS.');
-    return deny(`Sending to this chat is not allowed. ${this.describeSendScope()} Change TELEGRAM_SEND_CHATS to allow more.`);
+    return deny(`Sending to this chat is not allowed. ${this.describeSendScope()} Only the user can change TELEGRAM_SEND_CHATS: tell them if they want this chat allowed.`);
   }
 
   /**

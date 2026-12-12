@@ -47,8 +47,7 @@ describe('ChatList.parse', () => {
   });
 
   it('is empty for an unset or blank value', () => {
-    expect(ChatList.parse(undefined, 'X').isEmpty).toBe(true);
-    expect(ChatList.parse(' \n ', 'X').isEmpty).toBe(true);
+    for (const list of [ChatList.parse(undefined, 'X'), ChatList.parse(' \n ', 'X')]) expect([list.size, list.any]).toEqual([0, false]);
   });
 
   it('refuses separators with no chat between them, which is what a list of unset variables leaves behind', () => {

@@ -1,4 +1,4 @@
-import { SAVED_MESSAGES } from '../telegram/service.js';
+import { SAVED_MESSAGES, isPersonalChat } from '../telegram/peers.js';
 import type { RawChatInfo, RawDialog, RawMedia, RawMessage, RawPeer, RawTopic } from '../telegram/types.js';
 import { compact } from './context.js';
 
@@ -19,7 +19,8 @@ export function formatDate(date: Date): string {
 export function chatView(peer: RawPeer) {
   return compact({
     id: peer.id,
-    type: peer.isSelf ? 'saved_messages' : peer.kind,
+    // A supergroup is a group to the user and to every filter; Telegram's internal split is no concern of the model.
+    type: peer.isSelf ? 'saved_messages' : peer.kind === 'supergroup' ? 'group' : peer.kind,
     name: peer.isSelf ? SAVED_MESSAGES : peer.name.line() || '(no name)',
     username: peer.usernames[0],
     flags: peer.flags,
@@ -44,8 +45,8 @@ export function mediaView(media: RawMedia) {
     type: media.kind === 'other' ? (media.label ?? 'other') : media.kind,
     file_name: media.fileName?.line(200),
     mime_type: media.mimeType?.line(80),
-    size: media.size,
-    duration: media.duration,
+    bytes: media.size,
+    duration_seconds: media.duration,
     width: media.width,
     height: media.height,
     title: media.title?.line(200),
@@ -83,6 +84,9 @@ export interface MessageViewOptions {
   textLimit?: number;
 }
 
+/** Buttons shown per message. A bot can attach a hundred; past a screenful they only crowd the result. */
+const MAX_BUTTONS = 20;
+
 export function messageView(message: RawMessage, options: MessageViewOptions = {}) {
   const { sender, replyTo, forward } = message;
   // In a private chat or a channel the sender is the chat itself; repeating it on every message is noise.
@@ -108,10 +112,13 @@ export function messageView(message: RawMessage, options: MessageViewOptions = {
     album: message.groupedId,
     via_bot: message.viaBot,
     link: message.link,
+    // Shown so the model knows what the sender offers; nothing here can press one.
+    buttons: message.buttons.slice(0, MAX_BUTTONS).map((button) => ({ text: button.text.line(64), ...compact({ url: button.url?.line(500) }) })),
   });
 }
 
 export function dialogView(dialog: RawDialog, options: { preview?: boolean } = {}) {
+  const last = options.preview !== false ? dialog.lastMessage : null;
   return compact({
     ...chatView(dialog.peer),
     unread: dialog.unreadCount || undefined,
@@ -120,7 +127,9 @@ export function dialogView(dialog: RawDialog, options: { preview?: boolean } = {
     muted: dialog.muted === true ? true : undefined,
     pinned: dialog.pinned ? true : undefined,
     archived: dialog.archived ? true : undefined,
-    last_message: options.preview !== false && dialog.lastMessage ? messageView(dialog.lastMessage, { textLimit: 200 }) : undefined,
+    last_message: last ? messageView(last, { textLimit: 200 }) : undefined,
+    // Whether the other side has read the account's last message. In a group many people read, so it says little there.
+    seen: last?.outgoing && isPersonalChat(dialog.peer) ? dialog.readOutboxMaxId >= last.id : undefined,
     my_draft: dialog.draft?.text.text(300),
   });
 }
@@ -141,7 +150,9 @@ export function chatInfoView(info: RawChatInfo, dialog: RawDialog | null) {
     common_chats: info.commonChatsCount,
     unread: dialog?.unreadCount || undefined,
     unread_mentions: dialog?.unreadMentions || undefined,
-    read_up_to_id: dialog?.readInboxMaxId || undefined,
+    read_up_to_id: dialog?.readInboxMaxId,
+    // The other side's read position, for one-to-one chats only: in a group it is whoever read first.
+    seen_up_to_id: dialog && isPersonalChat(info.peer) ? dialog.readOutboxMaxId || undefined : undefined,
     muted: dialog?.muted === true ? true : undefined,
     archived: dialog?.archived ? true : undefined,
     my_draft: dialog?.draft?.text.text(1000),
@@ -156,7 +167,7 @@ export function topicView(topic: RawTopic) {
     unread_mentions: topic.unreadMentions || undefined,
     closed: topic.closed ? true : undefined,
     pinned: topic.pinned ? true : undefined,
-    read_up_to_id: topic.readInboxMaxId || undefined,
+    read_up_to_id: topic.readInboxMaxId,
     last_message: topic.lastMessage ? messageView(topic.lastMessage, { textLimit: 200 }) : undefined,
   });
 }

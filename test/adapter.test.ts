@@ -1,6 +1,11 @@
 import { Long, Message, MtArgumentError, MtPeerNotFoundError, MtTimeoutError, PeersIndex, User, tl } from '@mtcute/node';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { messageToRaw, peerToRaw, translateError, withDeadline } from '../src/telegram/mtcute-gateway.js';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { loadConfig } from '../src/config.js';
+import { resolveCredentials, writeProfile } from '../src/profile.js';
+import { MtcuteGateway, messageToRaw, peerToRaw, takeoutRetryMs, threadRoot, translateError, withDeadline } from '../src/telegram/mtcute-gateway.js';
 
 /**
  * The adapter cannot be run against Telegram in a test, but it can be fed the objects mtcute
@@ -36,6 +41,7 @@ const chats: tl.TypeChat[] = [
 
 const peers = PeersIndex.from({ users, chats });
 const DATE = Date.UTC(2026, 11, 3, 9, 20) / 1000;
+const DATE_TEXT = new Date(DATE * 1000).toISOString();
 
 const photo = (ttlSeconds?: number): tl.RawMessageMediaPhoto => ({
   _: 'messageMediaPhoto',
@@ -108,6 +114,18 @@ describe('messages', () => {
     const raw = messageToRaw(new Message({ _: 'message', id: 106, out: true, peerId: { _: 'peerUser', userId: 2001 }, fromId: { _: 'peerUser', userId: 1000 }, date: DATE, message: 'ok' }, peers));
     expect(raw).toMatchObject({ outgoing: true, chatId: 2001 });
     expect(raw.sender).toMatchObject({ id: 1000, isSelf: true });
+  });
+
+  it("counts the account's own messages in Saved Messages as outgoing, which Telegram does not, but not what was forwarded there", () => {
+    const saved = (fields: Partial<tl.RawMessage>) =>
+      messageToRaw(new Message({ _: 'message', id: 107, peerId: { _: 'peerUser', userId: 1000 }, date: DATE, message: 'note', ...fields }, peers));
+    expect(saved({})).toMatchObject({ outgoing: true, chatId: 1000 });
+    expect(saved({ fromId: { _: 'peerUser', userId: 1000 } })).toMatchObject({ outgoing: true });
+    expect(saved({ fwdFrom: { _: 'messageFwdHeader', date: DATE, fromId: { _: 'peerUser', userId: 2001 } } }).outgoing).toBe(false);
+    expect(saved({ fwdFrom: { _: 'messageFwdHeader', date: DATE, fromId: { _: 'peerUser', userId: 1000 } } }).outgoing).toBe(false);
+    expect(saved({ fromId: { _: 'peerUser', userId: 2001 } }).outgoing).toBe(false);
+    // Elsewhere only Telegram's flag counts: a message of the account's own name in someone else's chat without it is not outgoing.
+    expect(messageToRaw(new Message({ _: 'message', id: 108, peerId: { _: 'peerUser', userId: 2001 }, fromId: { _: 'peerUser', userId: 1000 }, date: DATE, message: '' }, peers)).outgoing).toBe(false);
   });
 
   it('describes a photo and can pick an image for it', () => {
@@ -213,7 +231,22 @@ describe('errors', () => {
     expect(translateError(rpc(420, 'SLOWMODE_WAIT_10'))).toMatchObject({ kind: 'flood_wait', retryAfterSeconds: 10 });
   });
 
+  it('reads the delay before export mode as a wait, not as a refusal to give up on', () => {
+    const delayed = translateError(rpc(420, 'TAKEOUT_INIT_DELAY_86400'));
+    expect(delayed).toMatchObject({ kind: 'flood_wait', retryAfterSeconds: 86_400, outcomeUnknown: false });
+    expect(delayed.message).toContain('approved on another device');
+  });
+
+  it('asks for export mode again less and less often, and never later than Telegram said', () => {
+    const minutes = (refusals: number, waitSeconds: number | null) => takeoutRetryMs(refusals, waitSeconds) / 60_000;
+    expect([1, 2, 3, 4, 5, 9].map((refusals) => minutes(refusals, 86_400))).toEqual([10, 20, 40, 80, 120, 120]);
+    expect(minutes(1, null)).toBe(10);
+    expect(takeoutRetryMs(1, 30)).toBe(30_000);
+    expect(takeoutRetryMs(6, 30)).toBe(30_000);
+  });
+
   it('recognises a dead session', () => {
+    expect(translateError(rpc(406, 'AUTH_KEY_DUPLICATED')).kind).toBe('not_logged_in');
     for (const code of ['AUTH_KEY_UNREGISTERED', 'SESSION_REVOKED', 'USER_DEACTIVATED']) {
       expect(translateError(rpc(401, code)).kind, code).toBe('not_logged_in');
     }
@@ -318,5 +351,135 @@ describe('the deadline of an operation', () => {
     // The pieces stop coming.
     await vi.advanceTimersByTimeAsync(1000);
     await outcome;
+  });
+});
+
+describe('buttons and previews', () => {
+  const post = (fields: Partial<tl.RawMessage>) =>
+    messageToRaw(new Message({ _: 'message', id: 30, post: true, peerId: { _: 'peerChannel', channelId: CHANNEL }, date: DATE, message: 'post', ...fields }, peers));
+
+  it('keeps the label of every inline button and the address of link buttons only', () => {
+    const raw = post({
+      replyMarkup: {
+        _: 'replyInlineMarkup',
+        rows: [
+          { _: 'keyboardInlineButtonRow', buttons: [{ _: 'keyboardInlineButton', text: 'Open\u202E site', type: { _: 'inlineButtonTypeUrl', url: 'https://acme.example/' } }] },
+          { _: 'keyboardInlineButtonRow', buttons: [{ _: 'keyboardInlineButton', text: 'Confirm', type: { _: 'inlineButtonTypeCallback', data: new Uint8Array([1]) } }] },
+        ],
+      },
+    });
+    expect(raw.buttons.map((button) => [button.text.line(), button.url?.line() ?? null])).toEqual([
+      ['Open site', 'https://acme.example/'],
+      ['Confirm', null],
+    ]);
+  });
+
+  it('takes nothing from a reply keyboard, which belongs to no message', () => {
+    const raw = post({
+      replyMarkup: { _: 'replyKeyboardMarkup', rows: [{ _: 'keyboardButtonRow', buttons: [{ _: 'keyboardButton', text: 'Yes', type: { _: 'buttonTypeDefault' } }] }] },
+    });
+    expect(raw.buttons).toEqual([]);
+  });
+
+  const STILL: tl.TypePhotoSize = { _: 'photoSize', type: 'm', w: 320, h: 180, size: 5_000 };
+  // mtcute refuses to build this size, and its own thumbnail list then fails as a whole.
+  const CACHED: tl.TypePhotoSize = { _: 'photoCachedSize', type: 's', w: 90, h: 50, bytes: new Uint8Array([0xff, 0xd8, 0xff]) };
+  const file = (attributes: tl.TypeDocumentAttribute[], thumbs: tl.TypePhotoSize[], extra: Partial<tl.RawMessageMediaDocument> = {}): tl.RawMessageMediaDocument => ({
+    _: 'messageMediaDocument',
+    document: {
+      _: 'document',
+      id: Long.fromNumber(31),
+      accessHash: Long.fromNumber(32),
+      fileReference: new Uint8Array([1]),
+      date: DATE,
+      mimeType: 'video/mp4',
+      size: 2_000_000,
+      dcId: 2,
+      thumbs,
+      videoThumbs: [{ _: 'videoSize', type: 'v', w: 320, h: 180, size: 9_000 }],
+      attributes,
+    },
+    ...extra,
+  });
+  const clip = (extra: Partial<tl.RawDocumentAttributeVideo> = {}): tl.RawDocumentAttributeVideo => ({ _: 'documentAttributeVideo', duration: 5, w: 640, h: 360, ...extra });
+
+  it('marks a video, GIF, round video or document viewable when it carries a still thumbnail, next to one mtcute cannot build', () => {
+    const cases: [tl.TypeDocumentAttribute[], string][] = [
+      [[clip()], 'video'],
+      [[clip(), { _: 'documentAttributeAnimated' }], 'gif'],
+      [[clip({ roundMessage: true })], 'round_video'],
+      [[{ _: 'documentAttributeFilename', fileName: 'report.pdf' }], 'document'],
+    ];
+    for (const [attributes, kind] of cases) {
+      expect(post({ media: file(attributes, [CACHED, STILL]) }).media).toMatchObject({ kind, viewable: true, downloadable: true });
+    }
+  });
+
+  it('does not call a video viewable when its only preview is a moving one, or when it is view-once', () => {
+    expect(post({ media: file([clip()], []) }).media).toMatchObject({ kind: 'video', viewable: false });
+    expect(post({ media: file([clip()], [CACHED]) }).media).toMatchObject({ kind: 'video', viewable: false });
+    expect(post({ media: file([clip()], [STILL], { ttlSeconds: 10 }) }).media).toMatchObject({ kind: 'video', selfDestructing: true, viewable: false });
+  });
+
+  it('flags view-once on every kind of file, also those whose mtcute class does not say', () => {
+    const cases: [tl.TypeDocumentAttribute[], string][] = [
+      [[{ _: 'documentAttributeAudio', duration: 30, title: 'Song' }], 'audio'],
+      [[{ _: 'documentAttributeAudio', voice: true, duration: 3 }], 'voice'],
+      [[{ _: 'documentAttributeFilename', fileName: 'report.pdf' }], 'document'],
+      [[clip({ roundMessage: true })], 'round_video'],
+    ];
+    for (const [attributes, kind] of cases) {
+      expect(post({ media: file(attributes, [STILL], { ttlSeconds: 10 }) }).media, kind).toMatchObject({ kind, selfDestructing: true, downloadable: false, viewable: false });
+      expect(post({ media: file(attributes, [STILL]) }).media, kind).toMatchObject({ kind, selfDestructing: false, downloadable: true });
+    }
+  });
+});
+
+describe('the thread of a channel post', () => {
+  const refusal = (errorMessage: string) => tl.RpcError.fromTl({ _: 'mt_rpc_error', errorCode: 400, errorMessage });
+
+  it('names the chat and the message that root the thread', async () => {
+    const root = new Message({ _: 'message', id: 77, peerId: { _: 'peerChannel', channelId: FORUM }, date: DATE, message: 'post copy' }, peers);
+    expect(await threadRoot(async () => root)).toEqual({ chatId: -1004001000001, rootId: 77 });
+    expect(await threadRoot(async () => null)).toBeNull();
+  });
+
+  it('reads Telegram\'s "no such message" for a post without a thread as no thread, and passes other refusals on', async () => {
+    expect(await threadRoot(() => Promise.reject(refusal('MSG_ID_INVALID')))).toBeNull();
+    await expect(threadRoot(() => Promise.reject(refusal('CHANNEL_PRIVATE')))).rejects.toThrow();
+  });
+});
+
+describe('connecting', () => {
+  let home: string;
+  beforeEach(() => {
+    home = mkdtempSync(join(tmpdir(), 'tgmcp-'));
+  });
+  afterEach(() => {
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  it('treats a profile as not logged in until a login has recorded its account, whatever session file exists', async () => {
+    const config = loadConfig([], { TELEGRAM_MCP_HOME: home });
+    writeProfile(config.profileFile, { apiId: 12345, apiHash: 'a'.repeat(32), account: null });
+    // A login under way has already created the session file, without its key.
+    writeFileSync(config.sessionFile, '', { mode: 0o600 });
+    const credentials = resolveCredentials(config);
+    if (!credentials) throw new Error('no credentials');
+    // A proxy nobody listens on: should the gate fail, the client still cannot reach Telegram.
+    const gateway = new MtcuteGateway({
+      ...credentials,
+      sessionFile: config.sessionFile,
+      version: '0.0.0-test',
+      proxy: 'socks5://127.0.0.1:9',
+      logLevel: 0,
+      callTimeoutMs: 5000,
+      log: () => undefined,
+    });
+    await expect(gateway.me()).rejects.toMatchObject({ kind: 'not_logged_in' });
+
+    // The profile is read again on the next connect: a login that finished meanwhile counts without a restart.
+    writeProfile(config.profileFile, { apiId: 12345, apiHash: 'a'.repeat(32), account: { id: 1000, name: 'Owner', username: null, loggedInAt: DATE_TEXT } });
+    expect(credentials.account()).toBe(1000);
   });
 });

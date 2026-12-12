@@ -1,6 +1,7 @@
-import { homedir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config.js';
 
 const HOME = '/srv/tgmcp-home';
@@ -17,7 +18,7 @@ describe('loadConfig defaults', () => {
     expect(config.policy.send.self).toBe(true);
     expect(config.policy.send.any).toBe(false);
     expect(config.policy.send.size).toBe(1);
-    expect(config.policy.deny.isEmpty).toBe(true);
+    expect([config.policy.deny.size, config.policy.deny.any]).toEqual([0, false]);
     expect(config.confirmSend).toBe('auto');
     expect(config.profile).toBe('default');
     expect(config.profileDir).toBe(join(HOME, 'default'));
@@ -35,6 +36,16 @@ describe('loadConfig defaults', () => {
     expect(loadConfig([], { TELEGRAM_MCP_HOME: '~/tg', XDG_CONFIG_HOME: '/xdg' }).profileDir).toBe(join(homedir(), 'tg', 'default'));
     // A relative XDG_CONFIG_HOME is invalid by its own specification.
     expect(loadConfig([], { XDG_CONFIG_HOME: 'relative/xdg' }).profileDir).toBe(join(homedir(), '.config', 'mcp-server-tg', 'default'));
+  });
+
+  it.skipIf(process.platform === 'win32')('expands ~ to a home folder whose name holds $& or $1 as it is', () => {
+    const saved = process.env.HOME;
+    process.env.HOME = '/home/a$&b$1';
+    try {
+      expect(loadConfig([], { TELEGRAM_DOWNLOAD_DIR: '~/dl' }).downloadDir).toBe('/home/a$&b$1/dl');
+    } finally {
+      process.env.HOME = saved;
+    }
   });
 
   it('turns the audit log off only when asked', () => {
@@ -124,33 +135,35 @@ describe('TELEGRAM_* variables that are not settings', () => {
 });
 
 describe('rejected configuration', () => {
-  const rejected: Record<string, NodeJS.ProcessEnv> = {
-    'a profile name that climbs out of the directory': { TELEGRAM_PROFILE: '../x' },
-    'a profile name with a slash': { TELEGRAM_PROFILE: 'a/b' },
-    'a profile name starting with a dot': { TELEGRAM_PROFILE: '.hidden' },
-    'TELEGRAM_API_ID without TELEGRAM_API_HASH': { TELEGRAM_API_ID: '12345' },
-    'TELEGRAM_API_HASH without TELEGRAM_API_ID': { TELEGRAM_API_HASH: HASH },
-    'a malformed api hash': { TELEGRAM_API_ID: '12345', TELEGRAM_API_HASH: 'not-a-hash' },
-    'a non-numeric api id': { TELEGRAM_API_ID: '12a45', TELEGRAM_API_HASH: HASH },
-    'a non-numeric per-minute limit': { TELEGRAM_SEND_PER_MINUTE: 'five' },
-    'a fractional per-minute limit': { TELEGRAM_SEND_PER_MINUTE: '2.5' },
-    'a zero per-minute limit': { TELEGRAM_SEND_PER_MINUTE: '0' },
-    'a per-minute limit above 60': { TELEGRAM_SEND_PER_MINUTE: '61' },
-    'a per-day limit above 5000': { TELEGRAM_SEND_PER_DAY: '5001' },
-    'a negative download size': { TELEGRAM_MAX_DOWNLOAD_MB: '-1' },
-    'an unknown TELEGRAM_CONFIRM_SEND': { TELEGRAM_CONFIRM_SEND: 'sometimes' },
-    'a non-boolean TELEGRAM_PUBLIC_LOOKUP': { TELEGRAM_PUBLIC_LOOKUP: 'maybe' },
-    'an unparseable TELEGRAM_PROXY': { TELEGRAM_PROXY: 'not a url' },
-    'a bad entry in TELEGRAM_CHATS': { TELEGRAM_CHATS: '123, +77011234567' },
-    '* in TELEGRAM_CHATS': { TELEGRAM_CHATS: '*' },
-    '* in TELEGRAM_EXCLUDE_CHATS': { TELEGRAM_EXCLUDE_CHATS: '*' },
-    'a relative TELEGRAM_MCP_HOME': { TELEGRAM_MCP_HOME: 'profiles' },
-    'a relative TELEGRAM_DOWNLOAD_DIR': { TELEGRAM_DOWNLOAD_DIR: './downloads' },
-    'a log level that would print message content': { TELEGRAM_LOG_LEVEL: '4' },
+  // Each case with the text its error has to carry, the variable's name where the error names one: an error about some
+  // other setting would pass a bare toThrow(). The profile name is checked for --profile too, so its error names neither.
+  const rejected: Record<string, [variable: string, env: NodeJS.ProcessEnv]> = {
+    'a profile name that climbs out of the directory': ['Profile name "../x"', { TELEGRAM_PROFILE: '../x' }],
+    'a profile name with a slash': ['Profile name "a/b"', { TELEGRAM_PROFILE: 'a/b' }],
+    'a profile name starting with a dot': ['Profile name ".hidden"', { TELEGRAM_PROFILE: '.hidden' }],
+    'TELEGRAM_API_ID without TELEGRAM_API_HASH': ['TELEGRAM_API_HASH', { TELEGRAM_API_ID: '12345' }],
+    'TELEGRAM_API_HASH without TELEGRAM_API_ID': ['TELEGRAM_API_ID', { TELEGRAM_API_HASH: HASH }],
+    'a malformed api hash': ['TELEGRAM_API_HASH', { TELEGRAM_API_ID: '12345', TELEGRAM_API_HASH: 'not-a-hash' }],
+    'a non-numeric api id': ['TELEGRAM_API_ID', { TELEGRAM_API_ID: '12a45', TELEGRAM_API_HASH: HASH }],
+    'a non-numeric per-minute limit': ['TELEGRAM_SEND_PER_MINUTE', { TELEGRAM_SEND_PER_MINUTE: 'five' }],
+    'a fractional per-minute limit': ['TELEGRAM_SEND_PER_MINUTE', { TELEGRAM_SEND_PER_MINUTE: '2.5' }],
+    'a zero per-minute limit': ['TELEGRAM_SEND_PER_MINUTE', { TELEGRAM_SEND_PER_MINUTE: '0' }],
+    'a per-minute limit above 60': ['TELEGRAM_SEND_PER_MINUTE', { TELEGRAM_SEND_PER_MINUTE: '61' }],
+    'a per-day limit above 5000': ['TELEGRAM_SEND_PER_DAY', { TELEGRAM_SEND_PER_DAY: '5001' }],
+    'a negative download size': ['TELEGRAM_MAX_DOWNLOAD_MB', { TELEGRAM_MAX_DOWNLOAD_MB: '-1' }],
+    'an unknown TELEGRAM_CONFIRM_SEND': ['TELEGRAM_CONFIRM_SEND', { TELEGRAM_CONFIRM_SEND: 'sometimes' }],
+    'a non-boolean TELEGRAM_PUBLIC_LOOKUP': ['TELEGRAM_PUBLIC_LOOKUP', { TELEGRAM_PUBLIC_LOOKUP: 'maybe' }],
+    'an unparseable TELEGRAM_PROXY': ['TELEGRAM_PROXY', { TELEGRAM_PROXY: 'not a url' }],
+    'a bad entry in TELEGRAM_CHATS': ['TELEGRAM_CHATS', { TELEGRAM_CHATS: '123, +15555550100' }],
+    '* in TELEGRAM_CHATS': ['TELEGRAM_CHATS', { TELEGRAM_CHATS: '*' }],
+    '* in TELEGRAM_EXCLUDE_CHATS': ['TELEGRAM_EXCLUDE_CHATS', { TELEGRAM_EXCLUDE_CHATS: '*' }],
+    'a relative TELEGRAM_MCP_HOME': ['TELEGRAM_MCP_HOME', { TELEGRAM_MCP_HOME: 'profiles' }],
+    'a relative TELEGRAM_DOWNLOAD_DIR': ['TELEGRAM_DOWNLOAD_DIR', { TELEGRAM_DOWNLOAD_DIR: './downloads' }],
+    'a log level that would print message content': ['TELEGRAM_LOG_LEVEL', { TELEGRAM_LOG_LEVEL: '4' }],
   };
-  for (const [what, env] of Object.entries(rejected)) {
+  for (const [what, [variable, env]] of Object.entries(rejected)) {
     it(what, () => {
-      expect(() => loadConfig([], { ...BASE, ...env })).toThrow();
+      expect(() => loadConfig([], { ...BASE, ...env })).toThrow(variable);
     });
   }
 
@@ -168,7 +181,8 @@ describe('rejected configuration', () => {
   });
 
   it('refuses a --profile that could leave the profiles directory', () => {
-    expect(() => loadConfig(['--profile', '../../etc'], BASE)).toThrow(/Profile name/);
+    expect(() => loadConfig(['--profile', '../../etc'], BASE)).toThrow('Profile name "../../etc" (from --profile) is not valid');
+    expect(() => loadConfig([], { ...BASE, TELEGRAM_PROFILE: 'a b' })).toThrow('Profile name "a b" (from TELEGRAM_PROFILE) is not valid');
   });
 
   it('refuses an unknown command, a second positional and an unknown option', () => {
@@ -181,12 +195,21 @@ describe('rejected configuration', () => {
   it('refuses --qr together with --phone', () => {
     expect(() => loadConfig(['login', '--qr', '--phone'], BASE)).toThrow(/either --qr or --phone/);
   });
+
+  it('refuses --qr and --phone outside login instead of ignoring them', () => {
+    expect(() => loadConfig(['status', '--qr'], BASE)).toThrow(/options of login only/);
+    expect(() => loadConfig(['--phone'], BASE)).toThrow(/options of login only/);
+  });
 });
 
 describe('accepted settings', () => {
   it('takes what to look for from the argument of chats', () => {
     expect(loadConfig(['chats', ' Fam '], BASE)).toMatchObject({ command: 'chats', query: 'Fam' });
     expect(loadConfig(['chats'], BASE).query).toBeNull();
+    // A chat id with its minus sign is the argument, not a cluster of options, wherever it stands.
+    expect(loadConfig(['chats', '-1001234567890'], BASE)).toMatchObject({ command: 'chats', query: '-1001234567890' });
+    expect(loadConfig(['--profile', 'work', 'chats', '-3001'], BASE)).toMatchObject({ command: 'chats', query: '-3001', profile: 'work' });
+    expect(() => loadConfig(['chats', '-3001', 'x'], BASE)).toThrow(/Unexpected argument "x"/);
     expect(loadConfig(['status'], BASE).query).toBeNull();
   });
 
@@ -232,5 +255,65 @@ describe('accepted settings', () => {
     expect(config.confirmSend).toBe('always');
     expect(config.sendPerMinute).toBe(60);
     expect(config.sendPerDay).toBe(1);
+  });
+});
+
+describe('the upload folder', () => {
+  const UPLOAD = { ...BASE, TELEGRAM_ALLOW: 'upload', TELEGRAM_DOWNLOAD_DIR: '/srv/tgmcp-downloads' };
+
+  it('defaults to outbox inside the download folder, and takes a folder of its own', () => {
+    expect(loadConfig([], UPLOAD).uploadDir).toBe(join('/srv/tgmcp-downloads', 'outbox'));
+    expect(loadConfig([], { ...UPLOAD, TELEGRAM_UPLOAD_DIR: '/srv/tgmcp-send' }).uploadDir).toBe('/srv/tgmcp-send');
+  });
+
+  it('refuses a folder that would reach the session or hold the downloads, naming both settings', () => {
+    const refused: [string, string][] = [
+      [HOME, 'TELEGRAM_MCP_HOME'],
+      [join(HOME, 'default'), 'TELEGRAM_MCP_HOME'],
+      ['/srv', 'TELEGRAM_MCP_HOME'],
+      ['/srv/tgmcp-downloads', 'TELEGRAM_DOWNLOAD_DIR'],
+    ];
+    for (const [folder, other] of refused) {
+      expect(() => loadConfig([], { ...UPLOAD, TELEGRAM_UPLOAD_DIR: folder }), folder).toThrow(other);
+      expect(() => loadConfig([], { ...UPLOAD, TELEGRAM_UPLOAD_DIR: folder }), folder).toThrow('TELEGRAM_UPLOAD_DIR');
+    }
+    // ~ holds both the default profile home and the default download folder.
+    expect(() => loadConfig([], { TELEGRAM_ALLOW: 'upload', TELEGRAM_UPLOAD_DIR: '~' })).toThrow('TELEGRAM_UPLOAD_DIR');
+  });
+
+  it('holds only a folder send_file can send from to that rule', () => {
+    expect(loadConfig([], { ...BASE, TELEGRAM_UPLOAD_DIR: HOME }).uploadDir).toBe(HOME);
+  });
+
+  it('takes an upload limit from 1 to 200 MB', () => {
+    expect(loadConfig([], UPLOAD).maxUploadBytes).toBe(20 * 1024 * 1024);
+    expect(loadConfig([], { ...UPLOAD, TELEGRAM_MAX_UPLOAD_MB: '200' }).maxUploadBytes).toBe(200 * 1024 * 1024);
+    expect(() => loadConfig([], { ...UPLOAD, TELEGRAM_MAX_UPLOAD_MB: '201' })).toThrow('TELEGRAM_MAX_UPLOAD_MB: expected a whole number from 1 to 200');
+    expect(() => loadConfig([], { ...UPLOAD, TELEGRAM_MAX_UPLOAD_MB: '0' })).toThrow('TELEGRAM_MAX_UPLOAD_MB');
+  });
+});
+
+describe('the upload folder on a case-insensitive file system', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'tgmcp-case-')));
+  writeFileSync(join(root, 'Probe'), '');
+  const caseInsensitive = existsSync(join(root, 'probe'));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it.skipIf(!caseInsensitive)('sees through another spelling of the download folder or the profile home', () => {
+    mkdirSync(join(root, 'Downloads', 'mcp-server-tg'), { recursive: true });
+    mkdirSync(join(root, 'Config'), { recursive: true });
+    const env = { TELEGRAM_ALLOW: 'upload', TELEGRAM_MCP_HOME: join(root, 'Config'), TELEGRAM_DOWNLOAD_DIR: join(root, 'Downloads', 'mcp-server-tg') };
+    expect(() => loadConfig([], { ...env, TELEGRAM_UPLOAD_DIR: join(root, 'downloads') })).toThrow('TELEGRAM_DOWNLOAD_DIR');
+    expect(() => loadConfig([], { ...env, TELEGRAM_UPLOAD_DIR: join(root, 'DOWNLOADS', 'MCP-SERVER-TG') })).toThrow('TELEGRAM_DOWNLOAD_DIR');
+    expect(() => loadConfig([], { ...env, TELEGRAM_UPLOAD_DIR: join(root, 'config', 'outbox') })).toThrow('TELEGRAM_MCP_HOME');
+    // The outbox inside the download folder, however it is spelt, stays allowed.
+    expect(loadConfig([], { ...env, TELEGRAM_UPLOAD_DIR: join(root, 'downloads', 'mcp-server-tg', 'outbox') }).uploadDir).toBe(join(root, 'downloads', 'mcp-server-tg', 'outbox'));
+  });
+
+  it('sees through a decomposed spelling of an accented folder name', () => {
+    const composed = join(root, 'Caf\u00e9');
+    mkdirSync(composed, { recursive: true });
+    const env = { TELEGRAM_ALLOW: 'upload', TELEGRAM_MCP_HOME: join(root, 'home'), TELEGRAM_DOWNLOAD_DIR: join(composed, 'downloads') };
+    expect(() => loadConfig([], { ...env, TELEGRAM_UPLOAD_DIR: join(root, 'Cafe\u0301') })).toThrow('TELEGRAM_DOWNLOAD_DIR');
   });
 });

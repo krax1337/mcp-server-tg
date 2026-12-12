@@ -1,14 +1,22 @@
 {
   "name": "mcp-server-tg",
   "version": "0.1.0",
-  "private": true,
-  "description": "MCP server for a personal Telegram account: read chats, search, catch up on unread, draft and send, with the dangerous parts off by default",
+  "mcpName": "io.github.krax1337/mcp-server-tg",
+  "description": "Telegram MCP server for AI agents: your own account, read-only by default, every change behind its own switch. Read, search, catch up, draft, schedule, send files and export chats",
   "keywords": [
     "mcp",
+    "mcp-server",
     "model-context-protocol",
     "telegram",
+    "telegram-client",
     "mtproto",
-    "mtcute"
+    "mtcute",
+    "ai-agents",
+    "claude",
+    "cursor",
+    "llm-tools",
+    "prompt-injection",
+    "security"
   ],
   "license": "MIT",
   "author": "Asanali Bulatov",
@@ -31,22 +39,23 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "prebuild": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "node scripts/build.mjs",
+    "smoke": "node scripts/build.mjs && node scripts/smoke.mjs",
+    "prepack": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "start": "node dist/index.js"
   },
-  "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
-    "@mtcute/node": "0.32.8",
-    "uqr": "0.1.3",
-    "zod": "4.6.7"
-  },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@mtcute/node": "0.32.9",
+    "@mtcute/wasm": "0.32.9",
     "@types/node": "26.6.11",
+    "rolldown": "1.3.4",
     "typescript": "7.0.2",
-    "vitest": "5.1.2"
+    "uqr": "0.1.3",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
   }
 }

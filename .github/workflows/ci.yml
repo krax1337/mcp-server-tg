@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The published file carries its dependencies inside, where a user's own audit cannot see
+  # them. So the audit below also runs every Monday, between releases.
+  schedule:
+    - cron: "17 5 * * 1"
 
 permissions: {}
 
@@ -24,7 +28,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # the secrets scan reads every commit
       # Node, prek and gitleaks at the versions in mise.toml.
-      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
       # The typecheck hook needs the dependencies.
       - run: npm ci --ignore-scripts
       # The commit hook sees staged files only; this reads the whole history.
@@ -32,27 +36,33 @@ jobs:
       - run: prek run --all-files
 
   test:
-    name: Test and build (Node ${{ matrix.node }})
-    runs-on: ubuntu-latest
+    name: Test and build (Node ${{ matrix.node }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
-        node: [22, 24, 26]
+        os: [ubuntu-latest]
+        # 22.13.0 is the oldest Node.js that package.json allows, so the claim is tested.
+        node: ["22.13.0", 24, 26]
+        include:
+          # File names that differ only in case, and links, behave differently on macOS.
+          - os: macos-latest
+            node: 26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm audit --omit=dev --audit-level=high
+      # Every dependency ends up inside the published file, so all of them are audited.
+      - run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
-      # Loads every module, node:sqlite included, without contacting Telegram.
-      - run: node dist/index.js --version
+      # Builds the one file, has npm install it into an empty folder and runs it, without contacting Telegram.
+      - run: npm run smoke

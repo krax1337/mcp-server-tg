@@ -3,6 +3,12 @@ import { LimitError } from '../errors.js';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
+const MEGABYTE = 1_048_576;
+
+/** A size as a person reads it in a limit or a prompt: kilobytes below a megabyte, megabytes from there. */
+export function formatSize(bytes: number): string {
+  return bytes < MEGABYTE ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / MEGABYTE).toFixed(1)} MB`;
+}
 
 /**
  * Caps how many messages one server process sends. Telegram restricts accounts that send in
@@ -13,39 +19,40 @@ export class SendLimiter {
   private readonly stamps: number[] = [];
 
   constructor(
-    private readonly perMinute: number,
-    private readonly perDay: number,
+    readonly perMinute: number,
+    readonly perDay: number,
     private readonly now: () => number = Date.now,
   ) {}
 
-  /** Throws, with the time to wait, when a send would be refused right now. Reserves nothing. */
-  check(): void {
+  /** Throws, with the time to wait where one helps, when `messages` sends would be refused right now. Reserves nothing. */
+  check(messages = 1): void {
     const now = this.now();
     while (this.stamps.length > 0 && now - (this.stamps[0] ?? 0) >= DAY) this.stamps.shift();
 
-    if (this.stamps.length >= this.perDay) {
-      const wait = Math.ceil(((this.stamps[0] ?? now) + DAY - now) / 1000);
-      throw new LimitError(`Send limit reached: ${this.perDay} messages in 24 hours (TELEGRAM_SEND_PER_DAY). Stop sending; do not retry.`, wait);
+    // One call that sends several messages (a forward) can be larger than a limit itself: no wait would let it through.
+    const [limit, per, setting] = messages > this.perMinute ? [this.perMinute, 'per minute', 'TELEGRAM_SEND_PER_MINUTE'] : [this.perDay, 'in 24 hours', 'TELEGRAM_SEND_PER_DAY'];
+    if (messages > limit) {
+      throw new LimitError(`${messages} messages at once are more than the send limit of ${limit} ${per} (${setting}). Send at most ${limit} at a time, or ask the user to raise ${setting}.`);
+    }
+    if (this.stamps.length + messages > this.perDay) {
+      throw new LimitError(`Send limit reached: ${this.perDay} messages in 24 hours (TELEGRAM_SEND_PER_DAY). Stop sending; do not retry.`);
     }
     const lastMinute = this.stamps.filter((stamp) => now - stamp < MINUTE);
-    if (lastMinute.length >= this.perMinute) {
-      const wait = Math.ceil(((lastMinute[0] ?? now) + MINUTE - now) / 1000);
-      throw new LimitError(
-        `Send limit reached: ${this.perMinute} messages per minute (TELEGRAM_SEND_PER_MINUTE). Wait ${wait} s before sending again.`,
-        wait,
-      );
+    if (lastMinute.length + messages > this.perMinute) {
+      const wait = Math.ceil(((lastMinute[lastMinute.length + messages - this.perMinute - 1] ?? now) + MINUTE - now) / 1000);
+      throw new LimitError(`Send limit reached: ${this.perMinute} messages per minute (TELEGRAM_SEND_PER_MINUTE). Wait ${wait} s before sending again.`);
     }
   }
 
-  /** Reserves one send, or throws with the time to wait. */
-  acquire(): void {
-    this.check();
-    this.count();
+  /** Reserves `messages` sends, or throws with the time to wait. */
+  acquire(messages = 1): void {
+    this.check(messages);
+    this.count(messages);
   }
 
-  /** Counts an attempt that never became a send, such as a confirmation the user turned down. */
-  count(): void {
-    this.stamps.push(this.now());
+  /** Counts attempts that never became sends, such as a confirmation the user turned down. */
+  count(messages = 1): void {
+    for (let i = 0; i < messages; i++) this.stamps.push(this.now());
   }
 }
 
@@ -114,5 +121,45 @@ export class DuplicateGuard {
       rejected: () => settle(null),
       unknown: () => settle({ state: 'unknown' }),
     };
+  }
+}
+
+/**
+ * At most `max` actions in any `windowMs`, for the changes that are not sends (reactions,
+ * organizing, transcription, read receipts, drafts, downloads, exports) and for username lookups.
+ * Attempts count, not successes, so a failing action cannot loop either. An action with a key
+ * counts once per window however often it is repeated: asking again for a transcript Telegram is
+ * still working on is the same transcription. With `repeats`, the same key is allowed only that
+ * many times per window in all, so a loop on one key is bounded too.
+ */
+export class WindowLimit {
+  /** `repeat` marks a key seen before in the window: it counts against `repeats`, not against `max`. */
+  private readonly entries: { at: number; key: string | null; repeat: boolean }[] = [];
+
+  constructor(
+    private readonly max: number,
+    private readonly windowMs: number,
+    /** The refusal, given the seconds until the next action is allowed. */
+    private readonly refusal: (waitSeconds: number) => string,
+    private readonly now: () => number = Date.now,
+    private readonly repeats: { max: number; refusal: (waitSeconds: number) => string } | null = null,
+  ) {}
+
+  /** Reserves one action, or throws a `LimitError` with the time to wait. */
+  acquire(key: string | null = null): void {
+    const now = this.now();
+    while (this.entries.length > 0 && now - (this.entries[0]?.at ?? 0) >= this.windowMs) this.entries.shift();
+    const wait = (oldest: number | undefined) => Math.ceil(((oldest ?? now) + this.windowMs - now) / 1000);
+    const same = key === null ? [] : this.entries.filter((entry) => entry.key === key);
+    // Counted once while its first use is in the window; after that it is a new action again.
+    if (same.some((entry) => !entry.repeat)) {
+      if (!this.repeats) return;
+      if (same.length >= this.repeats.max) throw new LimitError(this.repeats.refusal(wait(same[0]?.at)));
+      this.entries.push({ at: now, key, repeat: true });
+      return;
+    }
+    const counted = this.entries.filter((entry) => !entry.repeat);
+    if (counted.length >= this.max) throw new LimitError(this.refusal(wait(counted[0]?.at)));
+    this.entries.push({ at: now, key, repeat: false });
   }
 }

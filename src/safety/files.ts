@@ -30,12 +30,14 @@ export function ensurePrivateDir(path: string): void {
   assertPrivate(path, 'directory');
 }
 
+/** Whether something is at `path`. Only "no such file" means no: a permission error is thrown as what it is. */
 export function pathExists(path: string): boolean {
   try {
     lstatSync(path);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) return false;
+    throw error;
   }
 }
 
@@ -60,12 +62,14 @@ export function writePrivateFile(path: string, data: string): void {
   renameSync(temporary, path);
 }
 
+/** Deletes a file. `false` when there was none; any other failure is thrown, so it is never reported as "nothing there". */
 export function removeIfExists(path: string): boolean {
   try {
     unlinkSync(path);
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return false;
+    throw error;
   }
 }
 
@@ -127,5 +131,7 @@ export function openDownload(directory: string, prefix: string, suggested: strin
       if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error;
     }
   }
-  throw new Error('Too many files with the same name in the download directory.');
+  throw new Error(
+    'The download folder already holds 50 files of this name. Ask the user to move or delete the earlier copies, then try again.',
+  );
 }

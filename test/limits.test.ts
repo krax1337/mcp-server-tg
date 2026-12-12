@@ -32,8 +32,7 @@ describe('SendLimiter', () => {
     limiter.acquire();
     state.now += 5 * SECOND;
     const error = limitError(() => limiter.acquire());
-    expect(error.message).toMatch(/3 messages per minute/);
-    expect(error.retryAfterSeconds).toBe(45);
+    expect(error.message).toMatch(/3 messages per minute.*Wait 45 s/);
   });
 
   it('frees up once a minute has passed since the oldest send', () => {
@@ -59,7 +58,6 @@ describe('SendLimiter', () => {
     state.now += 2 * 60 * MINUTE;
     const error = limitError(() => limiter.acquire());
     expect(error.message).toMatch(/3 messages in 24 hours/);
-    expect(error.retryAfterSeconds).toBe((DAY - 150 * MINUTE) / SECOND);
 
     state.now = START + DAY - 1;
     expect(() => limiter.acquire()).toThrow(LimitError);

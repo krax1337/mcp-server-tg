@@ -1,4 +1,4 @@
-import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue, StatementSync } from 'node:sqlite';
 import { BaseSqliteStorage, BaseSqliteStorageDriver, type ISqliteDatabase, type ISqliteStatement } from '@mtcute/node';
 
 /**
@@ -81,7 +81,10 @@ class NodeSqliteDriver extends BaseSqliteStorageDriver {
   }
 
   override _createDatabase(): ISqliteDatabase {
-    const db = new DatabaseSync(this.filename);
+    // Asked for here and not imported at the top: on a Node.js too old to have node:sqlite, an
+    // import would fail before the version check in the built file could say what is wrong.
+    const sqlite = process.getBuiltinModule('node:sqlite');
+    const db = new sqlite.DatabaseSync(this.filename);
     // Several agent sessions may run one server process each over the same session file.
     db.exec('PRAGMA busy_timeout = 5000');
     if (this.filename !== ':memory:') db.exec('PRAGMA journal_mode = WAL');

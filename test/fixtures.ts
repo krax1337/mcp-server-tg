@@ -32,6 +32,8 @@ export interface SeedChat {
   unread?: number;
   unreadMentions?: number;
   readInboxMaxId?: number;
+  /** How far the other side has read the account's messages. */
+  readOutboxMaxId?: number;
   draft?: string;
   /** Bytes the fake streams for the file of a message: not always what the message declares. */
   files?: Map<number, number>;
@@ -124,6 +126,8 @@ function message(chat: RawPeer, id: number, minutesAgo: number, text: string, op
     groupedId: null,
     viaBot: null,
     link: chat.kind === 'channel' || chat.kind === 'supergroup' ? `https://t.me/c/${String(chat.id).slice(4)}/${id}` : null,
+    buttons: [],
+    scheduled: false,
   };
 }
 

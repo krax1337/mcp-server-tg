@@ -46,6 +46,39 @@ describe('prompts in the terminal', () => {
     expect(shown()).toBe('Password (hidden): \n');
   });
 
+  it('keeps the spaces around a secret: a two-step password may begin or end with one', async () => {
+    const { keyboard, prompts } = terminal();
+    const answer = prompts.askHidden('Password (hidden): ');
+    keyboard.write(' pass word \r');
+    expect(await answer).toBe(' pass word ');
+  });
+
+  it('gives up when the input ends at a hidden prompt', async () => {
+    const { keyboard, prompts } = terminal();
+    const answer = prompts.askHidden('Password (hidden): ');
+    keyboard.write('abc');
+    keyboard.end();
+    await expect(answer).rejects.toBeInstanceOf(Cancelled);
+  });
+
+  it('decodes a character whose bytes arrive in two pieces', async () => {
+    const { keyboard, prompts } = terminal();
+    const answer = prompts.askHidden('Password (hidden): ');
+    // "п" is 0xD0 0xBF in UTF-8.
+    keyboard.write(Buffer.from([0x61, 0xd0]));
+    keyboard.write(Buffer.from([0xbf, 0x62, 0x0d]));
+    expect(await answer).toBe('aпb');
+  });
+
+  it('keeps arrow and function keys out of a secret, also when their sequence is split', async () => {
+    const { keyboard, prompts } = terminal();
+    const answer = prompts.askHidden('Password (hidden): ');
+    keyboard.write('ab\u001b[Ac\u001bOPd\u001b');
+    keyboard.write('[1;5');
+    keyboard.write('Ce\r');
+    expect(await answer).toBe('abcde');
+  });
+
   it('gives up on Ctrl-C at a hidden prompt too', async () => {
     const { keyboard, prompts } = terminal();
     const answer = prompts.askHidden('Password (hidden): ');

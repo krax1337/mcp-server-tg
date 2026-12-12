@@ -9,7 +9,7 @@ description = "Install the dependencies from the lockfile and the git hooks"
 run = ["npm ci --ignore-scripts", "prek install"]
 
 [tasks.build]
-description = "Compile src/ into dist/"
+description = "Bundle src/ and its dependencies into dist/"
 run = "npm run build"
 
 [tasks.typecheck]
@@ -20,6 +20,10 @@ run = "npm run typecheck"
 description = "Run the tests (offline, against the fake Telegram in test/)"
 run = "npm test"
 
+[tasks.smoke]
+description = "Build, pack the way npm would, install it into an empty folder and run it"
+run = "npm run smoke"
+
 [tasks.check]
-description = "Everything CI runs: typecheck, tests, build"
-run = ["npm run typecheck", "npm test", "npm run build"]
+description = "Everything CI runs: typecheck, tests, build and smoke"
+run = ["npm run typecheck", "npm test", "npm run smoke"]

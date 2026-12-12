@@ -1,0 +1,56 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.krax1337/mcp-server-tg",
+  "title": "Telegram",
+  "description": "Your own Telegram account for AI agents: read-only by default, each change behind its own switch",
+  "repository": {
+    "url": "https://github.com/krax1337/mcp-server-tg",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "mcp-server-tg",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "TELEGRAM_ALLOW",
+          "description": "What the agent may change, comma separated: draft, send, mark_read, download, export, organize, transcribe, upload, react, forward. Leave it out for a read-only server",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "TELEGRAM_CHATS",
+          "description": "Only these chats are visible: numeric ids, @usernames, t.me links, me. Leave it out to allow every existing conversation",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "TELEGRAM_EXCLUDE_CHATS",
+          "description": "Chats that are always hidden: numeric ids, me",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "TELEGRAM_SEND_CHATS",
+          "description": "Where messages, files, forwards and reactions may go: numeric ids, @usernames, me, or * for every readable conversation",
+          "isRequired": false,
+          "format": "string",
+          "default": "me"
+        },
+        {
+          "name": "TELEGRAM_CONFIRM_SEND",
+          "description": "Whether the user approves each send in the client",
+          "isRequired": false,
+          "format": "string",
+          "default": "auto",
+          "choices": ["auto", "always", "never"]
+        }
+      ]
+    }
+  ]
+}

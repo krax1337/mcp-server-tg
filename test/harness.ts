@@ -11,20 +11,28 @@ import { ToolContext } from '../src/tools/context.js';
 import { FakeTelegram } from './fake-telegram.js';
 import { NOW, type SeedChat, seed } from './fixtures.js';
 
+/** How the user answers a confirmation prompt. */
+export type Answer = 'accept' | 'decline' | 'untick';
+
 export interface HarnessOptions {
   /** `TELEGRAM_*` settings, exactly as a user would put them into the MCP client config. */
   env?: Record<string, string>;
   /** No API credentials configured at all. */
   withoutCredentials?: boolean;
   /**
-   * The client can show forms and the user answers every confirmation this way.
+   * The client can show forms and the user answers every confirmation this way, or as the
+   * function decides once it resolves (a test can hold the answer back).
    * Leave out for a client without elicitation support.
    */
-  confirm?: 'accept' | 'decline' | 'untick';
+  confirm?: Answer | ((message: string) => Promise<Answer>);
   /** Chats the account has on top of the ones in the fixtures. */
   extraChats?: SeedChat[];
   /** Chats of the fixtures the account does not have, by id. */
   withoutChats?: number[];
+  /** The clock of the service, for a test that moves time itself. */
+  now?: () => number;
+  /** Runs in each pause the service takes, after it is recorded: a test can hold the service there. */
+  pause?: () => Promise<void>;
 }
 
 const chatOut = z.looseObject({
@@ -76,6 +84,8 @@ export interface Harness {
   client: Client;
   /** Confirmation prompts the user was shown. */
   prompts: string[];
+  /** Waits the service asked for between requests, in milliseconds. None of them is waited out. */
+  pauses: number[];
   /** Lines the server logged. */
   logs: string[];
   /** Scratch directory holding the profile and the download folder. */
@@ -93,11 +103,19 @@ export async function connect(options: HarnessOptions = {}): Promise<Harness> {
   const dir = mkdtempSync(join(tmpdir(), 'tgmcp-'));
   const logs: string[] = [];
   const prompts: string[] = [];
+  const pauses: number[] = [];
   const seeded = seed();
   const kept = seeded.chats.filter((chat) => !options.withoutChats?.includes(chat.peer.id));
   const fake = new FakeTelegram({ ...seeded, chats: [...kept, ...(options.extraChats ?? [])] });
   const config = loadConfig([], { TELEGRAM_MCP_HOME: join(dir, 'home'), TELEGRAM_DOWNLOAD_DIR: join(dir, 'downloads'), ...options.env });
-  const service = options.withoutCredentials ? null : createService(config, fake, (line) => logs.push(line));
+  const clock = {
+    now: options.now,
+    pause: async (milliseconds: number) => {
+      pauses.push(milliseconds);
+      await options.pause?.();
+    },
+  };
+  const service = options.withoutCredentials ? null : createService(config, fake, (line) => logs.push(line), clock);
   const ctx = new ToolContext({
     service,
     capabilities: config.capabilities,
@@ -115,8 +133,9 @@ export async function connect(options: HarnessOptions = {}): Promise<Harness> {
   if (answer) {
     client.setRequestHandler('elicitation/create', async (request) => {
       prompts.push(request.params.message);
-      if (answer === 'decline') return { action: 'decline' as const };
-      return { action: 'accept' as const, content: { send: answer === 'accept' } };
+      const given = typeof answer === 'function' ? await answer(request.params.message) : answer;
+      if (given === 'decline') return { action: 'decline' as const };
+      return { action: 'accept' as const, content: { send: given === 'accept' } };
     });
   }
   await client.connect(clientTransport);
@@ -147,6 +166,7 @@ export async function connect(options: HarnessOptions = {}): Promise<Harness> {
     prompts,
     logs,
     dir,
+    pauses,
     call,
     callRaw,
     audit,

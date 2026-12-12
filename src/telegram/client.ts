@@ -1,6 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import { type as osType } from 'node:os';
 import { format } from 'node:util';
 import { NodePlatform, TelegramClient, proxyTransportFromUrl } from '@mtcute/node';
+import { NodeCryptoProvider } from '@mtcute/node/utils.js';
+import { SIMD_AVAILABLE, initSync } from '@mtcute/wasm';
 import { NodeSqliteStorage } from './sqlite-storage.js';
 
 export interface ClientSettings {
@@ -28,6 +31,17 @@ class StderrPlatform extends NodePlatform {
   };
 }
 
+/**
+ * mtcute finds its WebAssembly crypto by asking Node.js where the `@mtcute/wasm` package is
+ * installed. This server ships as one bundled file with no installed packages, so the build
+ * (scripts/build.mjs) puts the two `.wasm` files next to that file and they are read from there.
+ */
+class BundledCrypto extends NodeCryptoProvider {
+  override async initialize(): Promise<void> {
+    initSync(await readFile(new URL(SIMD_AVAILABLE ? './mtcute-simd.wasm' : './mtcute.wasm', import.meta.url)));
+  }
+}
+
 const OS_NAMES: Record<string, string> = { Darwin: 'macOS', Windows_NT: 'Windows', Linux: 'Linux' };
 
 /**
@@ -42,6 +56,7 @@ export function createClient(settings: ClientSettings, purpose: 'serve' | 'login
     apiHash: settings.apiHash,
     storage: new NodeSqliteStorage(settings.sessionFile),
     platform: new StderrPlatform(),
+    crypto: new BundledCrypto(),
     // An explicit `transport: undefined` would replace mtcute's default TCP transport.
     ...(settings.proxy ? { transport: proxyTransportFromUrl(settings.proxy) } : {}),
     disableUpdates: purpose === 'serve',

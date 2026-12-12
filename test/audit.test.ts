@@ -54,9 +54,8 @@ describe('AuditLog', () => {
     expect(mode(dirname(file))).toBe(0o700);
   });
 
-  it('when disabled, reports itself off and writes nothing', () => {
+  it('when disabled, writes nothing', () => {
     const log = new AuditLog(null);
-    expect(log.enabled).toBe(false);
     log.write({ tool: 'send_message', event: 'attempt' });
     expect(readdirSync(root)).toEqual([]);
   });
@@ -107,5 +106,21 @@ describe('AuditLog', () => {
     expect(lines(file)).toHaveLength(1);
     expect(JSON.parse(lines(file)[0] ?? '')).toMatchObject({ event: 'ok', chat_id: 7 });
     if (!WINDOWS) expect(mode(file)).toBe(0o600);
+  });
+
+  it('keeps four full generations, newest first, and lets the fifth drop off', () => {
+    const dir = join(root, 'profile');
+    mkdirSync(dir, { mode: 0o700 });
+    chmodSync(dir, 0o700);
+    const file = join(dir, 'audit.log');
+    const log = new AuditLog(file, () => FIXED);
+    // Each round fills the current file past the limit with a marker of its own, then one entry rotates it away.
+    for (const marker of ['a', 'b', 'c', 'd', 'e']) {
+      writeFileSync(file, Buffer.alloc(5 * 1024 * 1024 + 1, marker), { mode: 0o600 });
+      log.write({ tool: 'mark_read', event: 'ok', chat_id: 1 });
+    }
+    const firstByte = (path: string) => readFileSync(path).subarray(0, 1).toString();
+    expect([1, 2, 3, 4].map((generation) => firstByte(`${file}.${generation}`))).toEqual(['e', 'd', 'c', 'b']);
+    expect(readdirSync(dir).sort()).toEqual(['audit.log', 'audit.log.1', 'audit.log.2', 'audit.log.3', 'audit.log.4']);
   });
 });

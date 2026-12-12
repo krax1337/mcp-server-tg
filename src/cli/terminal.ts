@@ -1,4 +1,5 @@
 import { createInterface } from 'node:readline/promises';
+import { StringDecoder } from 'node:string_decoder';
 
 /** The user pressed Ctrl-C at a prompt, or the terminal went away. */
 export class Cancelled extends Error {
@@ -53,30 +54,53 @@ export class Terminal {
     }
   }
 
-  /** Reads a secret without echoing it. */
+  /**
+   * Reads a secret without echoing it. The value is returned as typed, spaces included: a
+   * two-step password may begin or end with one.
+   */
   askHidden(question: string): Promise<string> {
     const { input, output } = this;
     const { promise, resolve, reject } = Promise.withResolvers<string>();
+    // A character of several bytes can arrive split over two chunks.
+    const decoder = new StringDecoder('utf8');
     let value = '';
+    // Arrow and function keys arrive as escape sequences; none of their characters belongs to the secret.
+    let escape: 'none' | 'start' | 'csi' | 'ss3' = 'none';
     const stop = () => {
-      input.off('data', onData);
+      input.off('data', onData).off('end', onEnd).off('close', onEnd);
       input.setRawMode?.(false);
       input.pause();
       output.write('\n');
     };
+    const onEnd = () => {
+      stop();
+      reject(new Cancelled());
+    };
     const onData = (chunk: Buffer) => {
-      for (const char of chunk.toString('utf8')) {
-        if (char === '\r' || char === '\n' || char === '\u0004') {
-          stop();
-          resolve(value.trim());
-          return;
+      for (const char of decoder.write(chunk)) {
+        if (escape === 'start') {
+          escape = char === '[' ? 'csi' : char === 'O' ? 'ss3' : 'none';
+          continue;
         }
-        if (char === '\u0003') {
+        if (escape === 'csi') {
+          // Parameters and intermediates run up to a final character between @ and ~.
+          if (char >= '@' && char <= '~') escape = 'none';
+          continue;
+        }
+        if (escape === 'ss3') {
+          escape = 'none';
+          continue;
+        }
+        if (char === '\u001b') escape = 'start';
+        else if (char === '\r' || char === '\n' || char === '\u0004') {
+          stop();
+          resolve(value);
+          return;
+        } else if (char === '\u0003') {
           stop();
           reject(new Cancelled());
           return;
-        }
-        if (char === '\u007f' || char === '\b') value = value.slice(0, -1);
+        } else if (char === '\u007f' || char === '\b') value = Array.from(value).slice(0, -1).join('');
         else if (char >= ' ') value += char;
       }
     };
@@ -84,7 +108,7 @@ export class Terminal {
     // Raw mode is what stops the terminal from showing the keys.
     input.setRawMode?.(true);
     input.resume();
-    input.on('data', onData);
+    input.on('data', onData).once('end', onEnd).once('close', onEnd);
     return promise;
   }
 }
