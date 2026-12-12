@@ -480,7 +480,8 @@ export function messageToRaw(message: Message): RawMessage {
       [],
     ),
     replyTo: reply ? { messageId: reply.id, quote: reply.isQuote ? Untrusted.orNull(safe(() => reply.quoteText, '')) : null } : null,
-    topicId: safe(() => (message.isTopicMessage ? (reply?.threadId ?? null) : null), null),
+    // The message that opens a topic carries no reply header: its own id is the topic's id.
+    topicId: safe(() => (message.action?.type === 'topic_created' ? message.id : message.isTopicMessage ? (reply?.threadId ?? null) : null), null),
     forward: forward ? { from: Untrusted.of(safe(() => forward.sender.displayName, '')), date: forward.date } : null,
     media: safe(() => mediaToRaw(message.media, isSelfDestructing(message)), UNREADABLE_MEDIA),
     action: safe(() => (message.action ? cleanLine(String(message.action.type), 40) : null), 'unreadable'),

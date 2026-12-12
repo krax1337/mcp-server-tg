@@ -82,7 +82,12 @@ export interface MessageViewOptions {
   withChat?: boolean;
   /** Cut the text to this many characters (previews). */
   textLimit?: number;
+  /** For scanning many messages: the text cut to `BRIEF_TEXT` and only what places the message in its chat. */
+  brief?: boolean;
 }
+
+/** Characters of text a brief message keeps: enough to tell whether it is worth reading in full. */
+export const BRIEF_TEXT = 300;
 
 /** Buttons shown per message. A bot can attach a hundred; past a screenful they only crowd the result. */
 const MAX_BUTTONS = 20;
@@ -91,15 +96,32 @@ export function messageView(message: RawMessage, options: MessageViewOptions = {
   const { sender, replyTo, forward } = message;
   // In a private chat or a channel the sender is the chat itself; repeating it on every message is noise.
   const namedSender = sender && !message.outgoing && sender.id !== message.chatId ? senderView(sender) : undefined;
-  return compact({
+  const media = message.media ? mediaView(message.media) : undefined;
+  const placed = {
     id: message.id,
     chat: options.withChat && message.chat ? chatView(message.chat) : undefined,
     date: formatDate(message.date),
     out: message.outgoing ? true : undefined,
     from: namedSender,
+  };
+  if (options.brief) {
+    return compact({
+      ...placed,
+      text: message.text.text(BRIEF_TEXT),
+      media: media ? compact({ type: media.type, file_name: media.file_name, view_once: media.view_once, viewable: media.viewable }) : undefined,
+      service: message.action,
+      reply_to: replyTo ? { id: replyTo.messageId } : undefined,
+      topic_id: message.topicId,
+      forwarded_from: forward ? compact({ name: forward.from.line(64) }) : undefined,
+      pinned: message.pinned ? true : undefined,
+      mentions_me: message.mentioned ? true : undefined,
+    });
+  }
+  return compact({
+    ...placed,
     text: message.text.text(options.textLimit),
     links: message.links.map((link) => ({ text: link.text.line(80), url: link.url.line(500) })),
-    media: message.media ? mediaView(message.media) : undefined,
+    media,
     service: message.action,
     reply_to: replyTo ? compact({ id: replyTo.messageId, quote: replyTo.quote?.text(300) }) : undefined,
     topic_id: message.topicId,

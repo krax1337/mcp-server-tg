@@ -199,6 +199,46 @@ describe('search_messages', () => {
     ]);
   });
 
+  it('leaves out what bots wrote when asked to, in one chat and across chats', async () => {
+    const from = (messages: MessageOut[] | undefined) => messages?.map((message) => message.chat?.name);
+    expect(from((await h.call('search_messages', { query: 'password' })).messages)).toContain('Acme Bank');
+    expect(from((await h.call('search_messages', { query: 'password', exclude_bots: true })).messages)).not.toContain('Acme Bank');
+    expect(ids((await h.call('search_messages', { chat: IDS.bank, query: 'password' })).messages)).toEqual([500]);
+    expect(ids((await h.call('search_messages', { chat: IDS.bank, query: 'password', exclude_bots: true })).messages)).toEqual([]);
+  });
+
+  it('says what an empty answer from one topic means', async () => {
+    const inTopic = await h.call('search_messages', { chat: IDS.team, query: 'lunch', topic_id: 3 });
+    expect(inTopic).toMatchObject({ messages: [], hint: expect.stringContaining('search without topic_id') });
+    // The word is in the chat, outside that topic.
+    expect(ids((await h.call('search_messages', { chat: IDS.team, query: 'lunch' })).messages)).toEqual([8]);
+    expect(await h.call('search_messages', { chat: IDS.team, query: 'deploy', topic_id: 3 })).not.toHaveProperty('hint');
+    expect(await h.call('search_messages', { chat: IDS.team, query: 'zzzz' })).not.toHaveProperty('hint');
+  });
+
+  it('gives short messages when asked for brief ones, in search and in reading', async () => {
+    await h.close();
+    const long = `${'word '.repeat(80)}end`;
+    h = await connect({ extraChats: [extraChat(6100, 'Long Writer', [long])] });
+    const full = (await h.call('get_messages', { chat: 6100 })).messages?.[0];
+    expect(full?.text).toBe(long);
+
+    for (const [tool, input] of [
+      ['get_messages', { chat: 6100, brief: true }],
+      ['search_messages', { chat: 6100, query: 'word', brief: true }],
+    ] as const) {
+      const [message] = (await h.call(tool, input)).messages ?? [];
+      expect(message?.text, tool).toBe(`${long.slice(0, 300)}… [+${long.length - 300} chars]`);
+      expect(message, tool).toMatchObject({ id: full?.id, date: full?.date });
+    }
+
+    // A photo keeps its kind and whether it can be shown; a brief message has no place for its size.
+    const [photo] = (await h.call('get_messages', { chat: IDS.alice, message_ids: [103], brief: true })).messages ?? [];
+    const [whole] = (await h.call('get_messages', { chat: IDS.alice, message_ids: [103] })).messages ?? [];
+    expect(photo?.media).toEqual({ type: 'photo', viewable: true });
+    expect(whole?.media).toMatchObject({ type: 'photo', viewable: true, bytes: expect.any(Number) });
+  });
+
   it('never returns more than the limit across chats, and pages through every hit exactly once', async () => {
     const key = (message: MessageOut) => `${message.chat?.id}:${message.id}`;
     const expected = (await h.call('search_messages', { query: 'e', limit: 50 })).messages?.map(key) ?? [];

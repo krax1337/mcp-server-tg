@@ -1,67 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-labelledby="t d">
   <title id="t">Telegram MCP</title>
-  <desc id="d">Your own Telegram account for your AI agent. Read-only by default, every change behind its own switch.</desc>
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0d1b2e"/>
-      <stop offset="1" stop-color="#0a1322"/>
-    </linearGradient>
-    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#37bbfe"/>
-      <stop offset="1" stop-color="#1c93e3"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.18" cy="0.2" r="0.75">
-      <stop offset="0" stop-color="#2aabee" stop-opacity="0.34"/>
-      <stop offset="1" stop-color="#2aabee" stop-opacity="0"/>
-    </radialGradient>
-    <clipPath id="card"><rect width="1200" height="380" rx="28"/></clipPath>
-  </defs>
+  <desc id="d">Your own Telegram account for your AI agent. Reading is on, every kind of change is off until you allow it. Three tool calls: get_unread answers that 3 chats need you, save_draft saves a draft that you send yourself, and send_message to a service chat is refused.</desc>
 
-  <g clip-path="url(#card)">
-    <rect width="1200" height="380" fill="url(#bg)"/>
-    <rect width="1200" height="380" fill="url(#glow)"/>
-    <circle cx="1130" cy="400" r="210" fill="#2aabee" opacity="0.07"/>
-  </g>
-  <rect x="0.5" y="0.5" width="1199" height="379" rx="27.5" fill="none" stroke="#2aabee" stroke-opacity="0.28"/>
+  <rect x="0.5" y="0.5" width="1199" height="379" rx="27.5" fill="#0b1727" stroke="#2aabee" stroke-opacity="0.3"/>
 
   <!-- mark -->
-  <g transform="translate(64 62)">
-    <rect width="76" height="76" rx="22" fill="url(#blue)"/>
+  <g transform="translate(64 60)">
+    <rect width="76" height="76" rx="22" fill="#2aabee"/>
     <path d="M17 37 L59 19 L50 58 L37 46 Z" fill="#ffffff"/>
     <path d="M37 46 L32 57 L30 42 L59 19 Z" fill="#d6efff"/>
   </g>
 
   <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
-    <text x="64" y="206" font-size="62" font-weight="700" fill="#ffffff" letter-spacing="-1.5">Telegram MCP</text>
-    <text x="66" y="246" font-size="22" fill="#a9bdd4">Your own Telegram account for your AI agent</text>
+    <text x="64" y="204" font-size="62" font-weight="700" fill="#ffffff" letter-spacing="-1.5">Telegram MCP</text>
+    <text x="66" y="244" font-size="22" fill="#a9bdd4">Your own Telegram account for your AI agent</text>
 
-    <!-- pills -->
-    <g font-size="15" font-weight="600" fill="#cfe9ff">
-      <rect x="64" y="284" width="184" height="36" rx="18" fill="#2aabee" fill-opacity="0.16" stroke="#2aabee" stroke-opacity="0.45"/>
-      <text x="156" y="307" text-anchor="middle">read-only by default</text>
-      <rect x="260" y="284" width="172" height="36" rx="18" fill="#2aabee" fill-opacity="0.16" stroke="#2aabee" stroke-opacity="0.45"/>
-      <text x="346" y="307" text-anchor="middle">every change opt-in</text>
-      <rect x="444" y="284" width="156" height="36" rx="18" fill="#2aabee" fill-opacity="0.16" stroke="#2aabee" stroke-opacity="0.45"/>
-      <text x="522" y="307" text-anchor="middle">no dependencies</text>
+    <!-- the server as it starts: reading on, every change off -->
+    <g font-size="16" font-weight="600">
+      <g transform="translate(64 286)">
+        <rect width="40" height="22" rx="11" fill="#2aabee"/>
+        <circle cx="29" cy="11" r="8" fill="#ffffff"/>
+        <text x="50" y="17" fill="#e6f4ff">read</text>
+      </g>
+      <g transform="translate(170 286)">
+        <rect x="0.5" y="0.5" width="39" height="21" rx="10.5" fill="#13233a" stroke="#3a4f6b"/>
+        <circle cx="11" cy="11" r="7" fill="#6f84a0"/>
+        <text x="50" y="17" fill="#8ea3bd">draft</text>
+      </g>
+      <g transform="translate(284 286)">
+        <rect x="0.5" y="0.5" width="39" height="21" rx="10.5" fill="#13233a" stroke="#3a4f6b"/>
+        <circle cx="11" cy="11" r="7" fill="#6f84a0"/>
+        <text x="50" y="17" fill="#8ea3bd">send</text>
+      </g>
+      <text x="396" y="303" font-weight="400" fill="#6f84a0">and 8 more, off until you allow them</text>
     </g>
   </g>
 
-  <!-- what the agent sees -->
-  <g transform="translate(676 48)">
-    <rect width="460" height="284" rx="18" fill="#07101d" stroke="#ffffff" stroke-opacity="0.1"/>
-    <circle cx="26" cy="24" r="5.5" fill="#ff5f57"/>
-    <circle cx="46" cy="24" r="5.5" fill="#febc2e"/>
-    <circle cx="66" cy="24" r="5.5" fill="#28c840"/>
-    <line x1="0" y1="46" x2="460" y2="46" stroke="#ffffff" stroke-opacity="0.08"/>
+  <!-- three calls and what comes back -->
+  <g transform="translate(676 70)">
+    <rect width="460" height="240" rx="18" fill="#07101d" stroke="#ffffff" stroke-opacity="0.1"/>
     <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16">
-      <text x="26" y="82" fill="#5b6f88">&#8250; <tspan fill="#7dd3fc">get_unread</tspan></text>
-      <text x="48" y="108" fill="#d5dfec">3 chats need you</text>
+      <text x="28" y="50" fill="#7dd3fc">get_unread</text>
+      <text x="28" y="76" fill="#d5dfec">3 chats need you</text>
 
-      <text x="26" y="148" fill="#5b6f88">&#8250; <tspan fill="#7dd3fc">save_draft</tspan> <tspan fill="#8696ab">chat=2001</tspan></text>
-      <text x="48" y="174" fill="#4ade80">&#10003; <tspan fill="#d5dfec">draft saved, you press send</tspan></text>
+      <text x="28" y="116" fill="#7dd3fc">save_draft <tspan fill="#8696ab">chat=2001</tspan></text>
+      <text x="28" y="142" fill="#d5dfec"><tspan fill="#4ade80">saved:</tspan> you press send</text>
 
-      <text x="26" y="214" fill="#5b6f88">&#8250; <tspan fill="#7dd3fc">send_message</tspan> <tspan fill="#8696ab">chat=777000</tspan></text>
-      <text x="48" y="240" fill="#f87171">&#10005; <tspan fill="#d5dfec">refused: service chats are hidden</tspan></text>
+      <text x="28" y="182" fill="#7dd3fc">send_message <tspan fill="#8696ab">chat=777000</tspan></text>
+      <text x="28" y="208" fill="#d5dfec"><tspan fill="#f87171">refused:</tspan> service chats are hidden</text>
     </g>
   </g>
 </svg>

@@ -1,8 +1,8 @@
 {
   "name": "mcp-server-tg",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "mcpName": "io.github.krax1337/mcp-server-tg",
-  "description": "Telegram MCP server for AI agents: your own account, read-only by default, every change behind its own switch. Read, search, catch up, draft, schedule, send files and export chats",
+  "description": "MCP server that gives an AI agent your own Telegram account. It reads, searches and catches you up, and changes something only after you switch that on",
   "keywords": [
     "mcp",
     "mcp-server",

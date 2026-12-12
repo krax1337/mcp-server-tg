@@ -1,42 +1,39 @@
 <div align="center">
 
-<img src=".github/assets/banner.svg" alt="Telegram MCP: your own Telegram account for your AI agent" width="880">
+<img src=".github/assets/banner.svg" alt="Telegram MCP: your own Telegram account for your AI agent. Reading is on, every kind of change is off until you allow it." width="880">
 
 **It reads and searches your chats and tells you what you missed.**<br>
 It changes something only after you switch that on.
 
+Add it to [Cursor](https://cursor.com/en/install-mcp?name=telegram&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIm1jcC1zZXJ2ZXItdGdAMC4xLjEiXX0=) or [VS Code](https://vscode.dev/redirect/mcp/install?name=telegram&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22mcp-server-tg%400.1.1%22%5D%7D) in one click, then log in as [Setup](#setup) says.
+
+[![npm](https://img.shields.io/npm/v/mcp-server-tg?labelColor=0b1727&color=1c93e3)](https://www.npmjs.com/package/mcp-server-tg)
 [![CI](https://github.com/krax1337/mcp-server-tg/actions/workflows/ci.yml/badge.svg)](https://github.com/krax1337/mcp-server-tg/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/mcp-server-tg)](https://www.npmjs.com/package/mcp-server-tg)
-[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.krax1337%2Fmcp--server--tg-blue)](https://registry.modelcontextprotocol.io)
-[![Node](https://img.shields.io/badge/node-%3E%3D22.13-5fa04e?logo=nodedotjs&logoColor=white)](package.json)
-[![Tools](https://img.shields.io/badge/tools-11%20read%20%2B%2012%20opt--in-2aabee?logo=telegram&logoColor=white)](#tools)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D22.13-1c93e3?labelColor=0b1727)](package.json)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1c93e3?labelColor=0b1727)](LICENSE)
 
-[![Install in Cursor](https://img.shields.io/badge/Cursor-Install%20MCP-000000?logo=cursor&logoColor=white)](https://cursor.com/en/install-mcp?name=telegram&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsIm1jcC1zZXJ2ZXItdGdAMC4xLjAiXX0=)
-[![Install in VS Code](https://img.shields.io/badge/VS%20Code-Install%20MCP-0098FF?logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=telegram&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22mcp-server-tg%400.1.0%22%5D%7D)
-
-[Setup](#setup) · [Access levels](#access) · [Things to ask](#ask) · [Tools](#tools) · [Security](#security) · [Reference](#reference) · [По-русски](#ru)
+[Setup](#setup)&emsp;[Access levels](#access)&emsp;[Things to ask](#ask)&emsp;[Tools](#tools)&emsp;[Security](#security)&emsp;[Reference](#reference)&emsp;[По-русски](#ru)
 
 </div>
 
 > **You:** Catch me up on Telegram, I was offline all morning.
 >
-> **Agent:** *calls `get_me`, `get_unread`* → Three chats need you. Aida asked in "Flat 12" whether you can take the plumber at 18:00 today. Marat sent the contract draft in a DM and wants comments by Friday. The team group agreed to move the demo to Thursday, nobody needs an answer from you there. Two channels posted news, nothing addressed to you. You owe Aida and Marat a reply.
+> **Agent** (after calling `get_me` and `get_unread`): Three chats need you. Aida asked in "Flat 12" whether you can take the plumber at 18:00 today. Marat sent the contract draft in a DM and wants comments by Friday. The team group agreed to move the demo to Thursday, nobody needs an answer from you there. Two channels posted news, nothing addressed to you. You owe Aida and Marat a reply.
 
-## ✨ Why
+## How it protects your account
 
-- 🔒 **Read-only until you say otherwise.** Each kind of change (drafts, sending, files, forwards, reactions, read receipts, organizing the chat list, transcripts, downloads, exports) is switched on separately. A tool that is off is not registered at all.
-- 💬 **Only your existing chats.** The agent sees the conversations your account already has. It cannot look up strangers by username, phone number or invite link, and you can narrow it to a list of chats or one folder.
-- 🔑 **Login codes are out of reach.** Telegram's service chats, where login and verification codes arrive, are blocked in the code and no setting opens them.
-- 🧼 **Other people's text is treated as data.** Invisible and direction-changing characters are stripped, and a result that carries other people's words says so.
-- ✉️ **Sending is fenced in.** Saved Messages only by default, a confirmation prompt where the client supports it, per-minute and per-day limits, a duplicate guard, no link previews, and an audit log that keeps a digest instead of your text.
-- 🚫 **No dangerous tools exist.** No tool edits messages, joins or leaves chats, blocks anyone, presses bots' buttons or touches account settings. The only delete takes back a message the server itself sent in the last 10 minutes or scheduled.
-- 📦 **One file, nothing else to install.** The npm package has no dependencies and no install script. It is one bundled file, built in CI from a pinned lockfile and published with provenance. It speaks MCP over stdio and opens no port.
+- **Read-only until you say otherwise.** Each kind of change (drafts, sending, files, forwards, reactions, read receipts, organizing the chat list, transcripts, downloads, exports) is switched on separately. A tool that is off is not registered at all.
+- **Only your existing chats.** The agent sees the conversations your account already has. It cannot look up strangers by username, phone number or invite link, and you can narrow it to a list of chats or one folder.
+- **Login codes are out of reach.** Telegram's service chats, where login and verification codes arrive, are blocked in the code and no setting opens them.
+- **Other people's text is treated as data.** Invisible and direction-changing characters are stripped, and a result that carries other people's words says so.
+- **Sending is fenced in.** Saved Messages only by default, a confirmation prompt where the client supports it, per-minute and per-day limits, a duplicate guard, no link previews, and an audit log that keeps a digest instead of your text.
+- **No dangerous tools exist.** No tool edits messages, joins or leaves chats, blocks anyone, presses bots' buttons or touches account settings. The only delete takes back a message the server itself sent in the last 10 minutes or scheduled.
+- **One file, nothing else to install.** The npm package has no dependencies and no install script. It is one bundled file, built in CI from a pinned lockfile and published with provenance. It speaks MCP over stdio and opens no port.
 
 Unofficial project, not affiliated with Telegram.
 
 > [!NOTE]
-> Version 0.1.0. The code that talks to Telegram is type-checked against mtcute and tested offline against a fake Telegram. It has had little use against real accounts so far, so run `status` after you log in and [report](https://github.com/krax1337/mcp-server-tg/issues) what fails.
+> Version 0.1.1. The code that talks to Telegram is type-checked against mtcute and tested offline against a fake Telegram. It has had little use against real accounts so far, so run `status` after you log in and [report](https://github.com/krax1337/mcp-server-tg/issues) what fails.
 
 **Before you start**
 
@@ -44,7 +41,7 @@ Unofficial project, not affiliated with Telegram.
 - What the agent reads goes to the model provider behind your agent, like everything else it reads.
 - Developed on macOS, with CI on Linux and macOS. Windows has never been run, and the file permission checks do not apply there.
 
-## 🪄 Install with one prompt
+## Install with one prompt
 
 Paste this into your coding agent (Claude Code, Codex, Cursor, …):
 
@@ -57,19 +54,19 @@ The agent checks Node.js, registers the server read-only and tells you what to r
 
 <a id="setup"></a>
 
-## 🚀 Setup
+## Setup
 
 You need Node.js 22.13 or newer (the session is kept with Node's built-in SQLite, which arrived then), a Telegram account with its phone at hand, and an MCP client. The package has no dependencies, so `npx` downloads one small archive and runs no install script.
 
 1. **Get API credentials.** Telegram wants every program that connects to an account to name itself with an `api_id` and an `api_hash`. Open https://my.telegram.org, sign in with your phone number, go to *API development tools* and create an application. Call it `mcp-server-tg`, because that name is what Telegram's device list will show, and pick the platform "Desktop". Keep the page open. The hash is a secret.
 2. **Log in from your own terminal:**
    ```sh
-   npx -y mcp-server-tg@0.1.0 login     # asks: QR code or phone number
+   npx -y mcp-server-tg@0.1.1 login     # asks: QR code or phone number
    ```
    It asks for `api_id` and `api_hash` once and keeps them in your profile directory, in files only you can read. Sign in by scanning a QR code (Telegram on your phone → Settings → Devices → Link Desktop Device) or with your phone number and the code Telegram sends. The login code and the two-step password are typed only into this terminal. `login` refuses to run without an interactive terminal, and no MCP tool can start a login. Run again while a session still works, `login` says who is logged in and keeps that session.
 3. **Check it:**
    ```sh
-   npx -y mcp-server-tg@0.1.0 status
+   npx -y mcp-server-tg@0.1.1 status
    ```
    It first prints the access rules the agent will get. Below them it tries every way the tools read against your account, and each of those lines starts with `OK`, `SKIP` (nothing to try it on, or the chat it tried refuses to be read), `WARN` (an answer that may be right and is worth a look) or `FAIL` with the reason. Any `FAIL` makes the exit code 1. So does a run that found no chat with messages it could read. It ends on `FAIL  nothing proven`, because either the access rules hide every such chat or the account has none yet. It changes nothing, and apart from your own account's name it prints counts and ids, never chat names or message text.
 
@@ -87,9 +84,9 @@ You need Node.js 22.13 or newer (the session is kept with Node's built-in SQLite
 **Claude Code**
 
 ```sh
-claude mcp add telegram -- npx -y mcp-server-tg@0.1.0
+claude mcp add telegram -- npx -y mcp-server-tg@0.1.1
 # with drafts allowed:
-claude mcp add telegram -e TELEGRAM_ALLOW=draft -- npx -y mcp-server-tg@0.1.0
+claude mcp add telegram -e TELEGRAM_ALLOW=draft -- npx -y mcp-server-tg@0.1.1
 ```
 
 **Claude Desktop / Cursor / most MCP clients** (`claude_desktop_config.json`, `~/.cursor/mcp.json`, …)
@@ -99,7 +96,7 @@ claude mcp add telegram -e TELEGRAM_ALLOW=draft -- npx -y mcp-server-tg@0.1.0
   "mcpServers": {
     "telegram": {
       "command": "npx",
-      "args": ["-y", "mcp-server-tg@0.1.0"],
+      "args": ["-y", "mcp-server-tg@0.1.1"],
       "env": { "TELEGRAM_ALLOW": "draft" }
     }
   }
@@ -112,7 +109,7 @@ claude mcp add telegram -e TELEGRAM_ALLOW=draft -- npx -y mcp-server-tg@0.1.0
 "telegram": {
   "type": "stdio",
   "command": "npx",
-  "args": ["-y", "mcp-server-tg@0.1.0"],
+  "args": ["-y", "mcp-server-tg@0.1.1"],
   "env": { "TELEGRAM_ALLOW": "draft" }
 }
 ```
@@ -123,17 +120,17 @@ Leave `env` empty (or drop `TELEGRAM_ALLOW`) for a read-only server, and restart
 
 **What ends up on your disk.** The profile directory `~/.config/mcp-server-tg/<profile>/` holds the session, the API credentials and the audit log. The download folder `~/Downloads/mcp-server-tg` is created on the first download or export. With `upload` allowed, the server creates the upload folder, `outbox` inside the download folder, when it starts.
 
-**To remove it,** run `npx -y mcp-server-tg@0.1.0 logout`, which ends the session at Telegram and deletes it here. Then take the server out of your client's configuration and delete the two folders. You can also end the session from your phone under Settings → Devices.
+**To remove it,** run `npx -y mcp-server-tg@0.1.1 logout`, which ends the session at Telegram and deletes it here. Then take the server out of your client's configuration and delete the two folders. You can also end the session from your phone under Settings → Devices.
 
 <details>
-<summary><b>🤖 Agent setup guide</b> (instructions for the AI agent doing the install)</summary>
+<summary><b>Agent setup guide</b> (instructions for the AI agent doing the install)</summary>
 
 1. Check that `node --version` is 22.13 or newer. If it isn't, stop and tell the user.
-2. Ask the user to create an application at https://my.telegram.org (*API development tools*, named `mcp-server-tg`) and then to run `npx -y mcp-server-tg@0.1.0 login` **in their own terminal window**. Do not run `login` yourself: it needs a real terminal and refuses a pipe. Never ask for the login code, the two-step password, `api_id` or `api_hash` in chat. If the user pastes one, tell them to keep it out of chat and continue without it.
-3. Ask the user to run `npx -y mcp-server-tg@0.1.0 status` in the same terminal and to tell you whether a line starts with `FAIL` or `NOT SET UP`. Do not run `status` or `chats` yourself: they print chat ids and titles that are meant for the user's eyes. If there is such a line, stop and point the user to "Setup" above.
+2. Ask the user to create an application at https://my.telegram.org (*API development tools*, named `mcp-server-tg`) and then to run `npx -y mcp-server-tg@0.1.1 login` **in their own terminal window**. Do not run `login` yourself: it needs a real terminal and refuses a pipe. Never ask for the login code, the two-step password, `api_id` or `api_hash` in chat. If the user pastes one, tell them to keep it out of chat and continue without it.
+3. Ask the user to run `npx -y mcp-server-tg@0.1.1 status` in the same terminal and to tell you whether a line starts with `FAIL` or `NOT SET UP`. Do not run `status` or `chats` yourself: they print chat ids and titles that are meant for the user's eyes. If there is such a line, stop and point the user to "Setup" above.
 4. Register the server read-only, without `TELEGRAM_ALLOW`:
-   - Claude Code: `claude mcp add telegram -- npx -y mcp-server-tg@0.1.0`
-   - Clients with an `mcpServers` JSON file: `"telegram": { "command": "npx", "args": ["-y", "mcp-server-tg@0.1.0"] }` (add `"type": "stdio"` for omp).
+   - Claude Code: `claude mcp add telegram -- npx -y mcp-server-tg@0.1.1`
+   - Clients with an `mcpServers` JSON file: `"telegram": { "command": "npx", "args": ["-y", "mcp-server-tg@0.1.1"] }` (add `"type": "stdio"` for omp).
 5. Ask the user before adding any capability to `TELEGRAM_ALLOW`, one at a time, and explain what it lets you do (see "Access levels"). Suggest `draft` as the everyday setting. Add `send` only when the user asks for it, and keep `TELEGRAM_SEND_CHATS` as narrow as they name it.
 6. Tell the user to restart or reload MCP servers, then try: "Catch me up on Telegram."
 
@@ -141,7 +138,11 @@ Leave `env` empty (or drop `TELEGRAM_ALLOW`) for a read-only server, and restart
 
 <a id="access"></a>
 
-## 🎚️ Access levels
+## Access levels
+
+Reading is always on. Each kind of change is a word in `TELEGRAM_ALLOW`, and none is set until you set it.
+
+<img src=".github/assets/access.svg" alt="Reading is always on. Ten kinds of change are switches in TELEGRAM_ALLOW, all off by default. Other people see the result of send, upload, forward, react and mark_read. Only you see draft, organize, transcribe, download and export." width="880">
 
 From the default to the widest setup. Every level keeps the rules in "Security model".
 
@@ -161,7 +162,7 @@ From the default to the widest setup. Every level keeps the rules in "Security m
 
 <a id="ask"></a>
 
-## 💬 Things to ask
+## Things to ask
 
 | Ask | Needs |
 | --- | --- |
@@ -181,7 +182,7 @@ From the default to the widest setup. Every level keeps the rules in "Security m
 
 <a id="tools"></a>
 
-## 🧰 Tools
+## Tools
 
 **Read** (always registered, annotated `readOnlyHint: true`, `openWorldHint: true`):
 
@@ -189,9 +190,9 @@ From the default to the widest setup. Every level keeps the rules in "Security m
 | --- | --- |
 | `get_me` | Start here: the connected account, local time and time zone, and what the server may do. That is the read scope, `read_only`, the enabled changes (`changes`), the send scope and `send_limits` when send, upload, forward or react is on, the confirmation mode once something can be sent (with a `confirm_note` when this client cannot show the confirmation form), the send delay when one is set, and the upload folder when `upload` is on |
 | `list_chats` | Chats in Telegram's order (pinned first, then most recent) with id, type, unread counts and a preview of the last message. Filter by `query` (title or username), `type`, `unread_only`, `drafts_only`, `archived`. In a one-to-one chat whose last message is yours, `seen` says whether the other side has read it |
-| `get_chat` | One chat: description or bio, member count, whether the account can write there, pinned message, unread counts, `read_up_to_id`, in a one-to-one chat `seen_up_to_id`, your unsent draft |
-| `get_messages` | Messages of one chat, oldest first. Latest by default. Page with `before_id` / `after_id`, context with `around_id`, by date with `since` / `until`, exact `message_ids`, one forum `topic_id`, or the comments under a channel post with `comments_of` |
-| `search_messages` | Full-text search, newest first. In one chat (by sender, date, media type or topic) or across every chat the server can read |
+| `get_chat` | One chat: description or bio, member count, whether the account can write there, the id of the latest pinned message (`pinned_message_id`), unread counts, `read_up_to_id`, in a one-to-one chat `seen_up_to_id`, your unsent draft |
+| `get_messages` | Messages of one chat, oldest first. Latest by default. Page with `before_id` / `after_id`, context with `around_id`, by date with `since` / `until`, exact `message_ids`, one forum `topic_id`, or the comments under a channel post with `comments_of`. `brief` gives short messages for scanning a long chat |
+| `search_messages` | Full-text search, newest first. In one chat (by sender, date, media type or topic) or across every chat the server can read. `exclude_bots` leaves out what bots wrote, `brief` gives short messages |
 | `get_unread` | Chats with unread messages and their newest unread messages. Muted and archived chats only on request. Does not mark anything as read |
 | `get_unanswered` | Conversations where a reply is owed, with how long each has waited. `waiting_on: me` gives one-to-one chats where the other person wrote last and groups with unread mentions of you. `waiting_on: them` gives one-to-one chats where you wrote last, with `seen`. Marks nothing as read |
 | `wait_for_messages` | Waits up to 45 seconds (default 30) for a new incoming message in one chat or in the main list, then returns. Marks nothing as read and never reports your own messages |
@@ -246,7 +247,7 @@ Clients that support MCP prompts (often as slash commands) get six workflows tha
 
 <a id="security"></a>
 
-## 🛡️ Security model
+## Security model
 
 This is the reason the project exists. Each rule below is enforced in the server's code, independent of what the model decides.
 
@@ -300,21 +301,21 @@ flowchart LR
 ### The rules in detail
 
 <details>
-<summary><b>🔑 Telegram's service chats.</b> Login codes are never readable.</summary>
+<summary><b>Telegram's service chats.</b> Login codes are never readable.</summary>
 
 The chats with ids 777000 (login codes), 489000 (verification codes) and 333000 are never available. A request for one is refused before anything is looked up, and they are dropped from chat lists and search results. No setting changes this. If the agent can read a login code, it can sign in to your account somewhere else.
 
 </details>
 
 <details>
-<summary><b>👥 Existing conversations only.</b> No strangers and no invite links.</summary>
+<summary><b>Existing conversations only.</b> No strangers and no invite links.</summary>
 
 By default the agent reaches only the conversations your account already has: the dialog list, main and archive, as Telegram returns it. A `@username` or id that is not among them is refused, so the model cannot open a chat with someone it saw in a group. Two settings widen this. A chat named in `TELEGRAM_CHATS` is resolved even if you never talked there. `TELEGRAM_PUBLIC_LOOKUP=true` lets the agent read any public chat by `@username` (only when `TELEGRAM_CHATS` and `TELEGRAM_FOLDER` are unset). Invite links are always refused, since the server never joins chats.
 
 </details>
 
 <details>
-<summary><b>🔍 Read scope: allow list, folder, deny list.</b> Narrow what the agent sees.</summary>
+<summary><b>Read scope: allow list, folder, deny list.</b> Narrow what the agent sees.</summary>
 
 - `TELEGRAM_CHATS` turns the default around: only the listed chats are visible. Add `me` if the agent should still see Saved Messages.
 - `TELEGRAM_FOLDER` limits what is visible to the chats of one of your Telegram folders, matched by title regardless of case. With `TELEGRAM_CHATS` set as well, the chats of both are visible. Saved Messages stays visible only if it is in the folder, so add `TELEGRAM_CHATS=me` to keep it (without it, the default `TELEGRAM_SEND_CHATS=me` sends nowhere). Only chats added to the folder by hand (included or pinned) count. Category rules such as "all groups" or "contacts" are not expanded. If no folder or more than one has that title, the folder's chats stay hidden. The server rereads the folder every 5 minutes. When a reread fails, the last answer stays in use for up to 10 minutes after it was read, and after that the folder's chats are hidden too.
@@ -325,8 +326,8 @@ By default the agent reaches only the conversations your account already has: th
 Get the ids in your own terminal, so that they do not have to come from the model:
 
 ```sh
-npx -y mcp-server-tg@0.1.0 chats          # every chat: id, kind, username, title
-npx -y mcp-server-tg@0.1.0 chats family   # only chats whose title or username contains "family"
+npx -y mcp-server-tg@0.1.1 chats          # every chat: id, kind, username, title
+npx -y mcp-server-tg@0.1.1 chats family   # only chats whose title or username contains "family"
 ```
 
 `chats` writes to an interactive terminal only, which keeps the list out of a pipe. `status` names every id in a list that is none of your chats: in the deny list that is usually a mistyped id, and a mistyped id hides nothing. The agent's `get_me` passes the same warning on as a count, without the id.
@@ -338,7 +339,7 @@ A hidden chat cannot be read: it is left out of `list_chats`, `get_unread` and g
 </details>
 
 <details>
-<summary><b>🧼 Untrusted content.</b> Other people's text is cleaned and labelled.</summary>
+<summary><b>Untrusted content.</b> Other people's text is cleaned and labelled.</summary>
 
 Every string another person controls (message text, names, titles, bios, poll options, file names, link previews) is wrapped in an `Untrusted` type inside the server. It can only reach the output through a sanitizer, and serializing it unsanitized throws, so a forgotten code path fails instead of leaking raw text. The sanitizer:
 
@@ -351,7 +352,7 @@ Results that hold other people's words start with a `note` saying so: those of t
 </details>
 
 <details>
-<summary><b>✅ Confirmation before sending.</b> You approve what goes out.</summary>
+<summary><b>Confirmation before sending.</b> You approve what goes out.</summary>
 
 `TELEGRAM_CONFIRM_SEND` decides whether you approve each message, file and forward:
 
@@ -376,7 +377,7 @@ One prompt for what goes out (a message, a file or a forward) can be open at a t
 </details>
 
 <details>
-<summary><b>📤 What goes out.</b> No link previews, nothing invisible, plain text.</summary>
+<summary><b>What goes out.</b> No link previews, nothing invisible, plain text.</summary>
 
 - **No link previews.** For a preview, Telegram's servers fetch the link. A manipulated agent could put what it has read into a URL and "send" it to your own Saved Messages, and the fetch would deliver it to whoever runs that site. Messages and drafts therefore always go out without a preview, and there is no parameter to change that.
 - **Nothing you cannot see.** Outgoing text passes the same filter as incoming text: invisible and direction-changing characters are removed. A joiner or a variation selector stays only where it changes what you see: inside an emoji or a keycap, or after a letter of a script that shapes with it, such as Persian or Hindi. Every kind of space becomes a plain space, and spaces at the end of a line are removed. Lines that only look empty are emptied, and stacks of blank lines are reduced to one. For a message, what the confirmation shows you is all of what is sent. For a file or a forward it is a description, as the confirmation section says.
@@ -385,7 +386,7 @@ One prompt for what goes out (a message, a file or a forward) can be open at a t
 </details>
 
 <details>
-<summary><b>🧩 What each change can do.</b> Files, forwards, reactions, organizing, transcripts, taking back, scheduling.</summary>
+<summary><b>What each change can do.</b> Files, forwards, reactions, organizing, transcripts, taking back, scheduling.</summary>
 
 - **Files** (`upload`). Files leave only from the upload folder (`TELEGRAM_UPLOAD_DIR`, by default `outbox` inside the download folder), which the server creates (`0700`) when it starts, and nothing outside it can be named. With `upload` allowed, the server refuses to start when the upload folder is, contains or lies inside the profile home (where the session lives), or is or contains the download folder, and checks this again at every send. Paths that lead outside the folder, symbolic links, files with a second hard link, directories, empty files and names with invisible characters or over 128 characters are refused. The bytes you approve are the bytes that go out: a file changed after the check is not what gets sent. Whatever you put into the folder can leave, so keep only what you mean to send there.
 - **Forwards** (`forward`). The source chat has to be one the server can read, the target one sending is allowed to. The copies keep Telegram's "Forwarded from" header, so the recipient sees who wrote them, and they carry other people's words to someone new. View-once media and service messages are never forwarded, and Telegram refuses forwards from a chat that protects its content.
@@ -398,7 +399,7 @@ One prompt for what goes out (a message, a file or a forward) can be open at a t
 </details>
 
 <details>
-<summary><b>⏱️ Limits and the duplicate guard.</b> No floods and no double sends.</summary>
+<summary><b>Limits and the duplicate guard.</b> No floods and no double sends.</summary>
 
 - At most `TELEGRAM_SEND_PER_MINUTE` (default 5) and `TELEGRAM_SEND_PER_DAY` (default 100, a rolling 24 hours) sends. A forward counts once per message, and a forward of more messages than `TELEGRAM_SEND_PER_MINUTE` allows is refused with a message naming that setting. Attempts count, not successes, and so does a prompt you turn down, so neither a failing send nor a refused one can loop. The counters live in memory and belong to one server process. Each MCP client that starts its own process gets its own counters.
 - The same text, the same file with the same caption, or the same forwarded messages to the same chat within 2 minutes are refused unless the agent passes `allow_duplicate=true`. A second copy while the first is still in flight is refused either way.
@@ -421,21 +422,21 @@ One prompt for what goes out (a message, a file or a forward) can be open at a t
 </details>
 
 <details>
-<summary><b>📒 Audit log.</b> What was changed, without the text.</summary>
+<summary><b>Audit log.</b> What was changed, without the text.</summary>
 
 Every change is written to `<profile dir>/audit.log`: one JSON object per line with `ts`, `tool`, `event`, `chat_id` and, where they apply, `message_id`, `reply_to`, `topic_id`, `confirmed_by`, `send_at` (when a scheduled send goes out), `file`, `bytes`, `file_sha256`, `from_chat_id` and `message_ids` (where a forward came from), `sent_ids` (the new messages of a forward), `messages` (how many an export wrote), `change` (what organizing or a reaction changed, such as `archive,mute:forever` or `reaction:👍`), `pending` (a transcript Telegram had not finished), `done` (the steps of `change` carried out before a later one failed) and `error`. An `attempt` line is written before the action and an `ok`, `failed` or `unconfirmed` line after it. `unconfirmed` means nothing says whether the change happened (no answer in time, a dropped connection), and the agent is told to check before trying again. An `attempt` line with no outcome after it means the process ended while the action ran. A `declined` or `cancelled` line stands alone, because nothing was attempted: you said no, or the client gave up on the call while its confirmation prompt was open. If the attempt cannot be written, the action is not performed. Message text, captions and transcripts are never stored. A text or caption is kept as its length (`text_chars`) and the first 16 hex digits of its SHA-256 (`text_sha256`), and a sent file as its name, size and the first 16 hex digits of the SHA-256 of its content. That is enough to check whether a given text or file was sent, but not to read it back. The file is `0600`, rolls over at 5 MB and keeps four old logs, `audit.log.1` (newest) to `audit.log.4`. `TELEGRAM_AUDIT_LOG=off` turns it off.
 
 </details>
 
 <details>
-<summary><b>🚫 What does not exist.</b> No edit, no general delete, no join or leave.</summary>
+<summary><b>What does not exist.</b> No edit, no general delete, no join or leave.</summary>
 
 The server talks to Telegram through a small interface, and a method that is not in it cannot be reached by any tool. There is no way to edit messages, delete anything other than what the server itself just sent or scheduled, pin, join or leave chats, block users, add or read contacts, change account settings, press bots' buttons, or open secret chats. While it serves, the Telegram client runs with updates disabled, so it receives nothing it did not ask for. `wait_for_messages` asks every 3 seconds instead.
 
 </details>
 
 <details>
-<summary><b>🖼️ Files and pictures.</b> View-once media is never opened.</summary>
+<summary><b>Files and pictures.</b> View-once media is never opened.</summary>
 
 - View-once media of any kind (photos, videos, voice messages, files) is never fetched by `view_media`, `download_media` or `transcribe_media`, and never forwarded: opening one notifies the sender and destroys it.
 - `download_media` writes only into the download folder, under a name rebuilt from a safe alphabet (`telegram_<chat>_<message>_<name>`), with mode `0600`, and never over an existing file. The size limit is checked against what Telegram declares and again against the bytes that arrive, and a file that fails halfway is removed.
@@ -446,14 +447,14 @@ The server talks to Telegram through a small interface, and a method that is not
 </details>
 
 <details>
-<summary><b>📵 Phone numbers.</b> Not accepted and not shown.</summary>
+<summary><b>Phone numbers.</b> Not accepted and not shown.</summary>
 
 Phone numbers are not accepted as chat references, so the agent cannot look people up by number, and the phone number of a shared contact is left out of the output.
 
 </details>
 
 <details>
-<summary><b>🗝️ Credentials and the session.</b> Private files, and how to revoke.</summary>
+<summary><b>Credentials and the session.</b> Private files, and how to revoke.</summary>
 
 `login` stores everything in a profile directory, by default `~/.config/mcp-server-tg/<profile>/` (`$XDG_CONFIG_HOME` is honoured):
 
@@ -468,7 +469,7 @@ The session appears in Telegram → Settings → Devices under the name you gave
 </details>
 
 <details>
-<summary><b>🔌 Transport and install.</b> stdio only, no open port, no dependencies.</summary>
+<summary><b>Transport and install.</b> stdio only, no open port, no dependencies.</summary>
 
 The server speaks MCP over stdio only. It opens no port, so nothing on the network can reach your account through it.
 
@@ -477,9 +478,9 @@ The npm package is one bundled file with no dependencies, so installing it downl
 </details>
 
 <details>
-<summary><b>✍️ Typo protection.</b> A misspelt setting stops the server.</summary>
+<summary><b>Typo protection.</b> A misspelt setting stops the server.</summary>
 
-Every `TELEGRAM_*` variable has to be one of this server's settings. Any other stops the server and, where one is close, names the setting it probably meant. That covers a missing letter (`TELEGRAM_EXCLUDE_CHAT`), the wrong case and a guessed name (`TELEGRAM_ALLOWED_CHATS`, `TELEGRAM_CHAT_ID`), so a restriction cannot be dropped without a word. The exceptions are names other programs use for bots: `TELEGRAM_BOT_*`, `TELEGRAM_WEBHOOK_*` and `TELEGRAM_TOKEN` are left alone. If another program of yours needs a different `TELEGRAM_*` variable, start this server without it: `env -u NAME npx -y mcp-server-tg@0.1.0`.
+Every `TELEGRAM_*` variable has to be one of this server's settings. Any other stops the server and, where one is close, names the setting it probably meant. That covers a missing letter (`TELEGRAM_EXCLUDE_CHAT`), the wrong case and a guessed name (`TELEGRAM_ALLOWED_CHATS`, `TELEGRAM_CHAT_ID`), so a restriction cannot be dropped without a word. The exceptions are names other programs use for bots: `TELEGRAM_BOT_*`, `TELEGRAM_WEBHOOK_*` and `TELEGRAM_TOKEN` are left alone. If another program of yours needs a different `TELEGRAM_*` variable, start this server without it: `env -u NAME npx -y mcp-server-tg@0.1.1`.
 
 A setting that is present but empty stops the server too, because that is what a broken substitution leaves behind, and an empty allow list would otherwise mean "everything". So do a chat list that holds only separators, an invalid entry in a chat list, an unknown capability, an out-of-range number and a relative path. `--help` and `--version` answer whatever the environment holds.
 
@@ -487,10 +488,10 @@ A setting that is present but empty stops the server too, because that is what a
 
 <a id="reference"></a>
 
-## 📚 Reference
+## Reference
 
 <details>
-<summary><b>⚙️ Configuration</b></summary>
+<summary><b>Configuration</b></summary>
 
 **Access**
 
@@ -538,12 +539,12 @@ Boolean variables accept `1`/`true`/`yes`/`on` and `0`/`false`/`no`/`off`. Chat 
 | `--profile NAME` | Profile to use. Wins over `TELEGRAM_PROFILE` |
 | `--help`, `-h` / `--version`, `-v` | Print usage / version |
 
-**Several accounts.** Log in once per account with its own profile (`npx -y mcp-server-tg@0.1.0 login --profile work`) and register one server per profile, each with `--profile work` in `args` or `TELEGRAM_PROFILE` in `env`. Every profile has its own session, credentials and audit log. Several MCP clients can use one profile at once: each starts its own server process, and they share the session file.
+**Several accounts.** Log in once per account with its own profile (`npx -y mcp-server-tg@0.1.1 login --profile work`) and register one server per profile, each with `--profile work` in `args` or `TELEGRAM_PROFILE` in `env`. Every profile has its own session, credentials and audit log. Several MCP clients can use one profile at once: each starts its own server process, and they share the session file.
 
 </details>
 
 <details>
-<summary><b>📐 Conventions</b> (the agent learns the main ones from the server instructions and the tool descriptions)</summary>
+<summary><b>Conventions</b> (the agent learns the main ones from the server instructions and the tool descriptions)</summary>
 
 - A chat is referenced by its numeric id from `list_chats` (users positive, groups negative, channels `-100…`), a public `@username`, `me` for Saved Messages, or a t.me link (`t.me/name`, `t.me/name/123`, `t.me/c/123/456`, topic links, `tg://resolve`). A title is not a reference: find the id with `list_chats query`. Phone numbers and invite links are refused.
 - `get_messages` returns messages oldest first. `search_messages` returns hits newest first. In `get_unread` each chat's messages are oldest first.
@@ -557,8 +558,10 @@ Boolean variables accept `1`/`true`/`yes`/`on` and `0`/`false`/`no`/`off`. Chat 
 - A tool's own list stays in its result when it is empty (`chats: []`, `messages: []`, `topics: []`, `results: []`). An unknown parameter is refused with its name.
 - A chat's `type` is `user`, `bot`, `group` (supergroups too), `channel` or `saved_messages`. A change names its chat as `chat`, and a forward names `from_chat` and `to_chat`.
 - A message's `media.type` is `photo`, `video`, `gif`, `round_video`, `voice`, `audio`, `document`, `sticker`, `poll`, `contact`, `location`, `venue`, `webpage`, `dice` or another kind Telegram names. `transcribe_media` returns it as `media_type`. Sizes are `bytes`, lengths `duration_seconds`.
-- Search matches whole words and word prefixes, not arbitrary substrings. `from` takes a numeric user id or `me` and needs `chat`.
-- `topic_id` in `get_messages`, `search_messages` and `send_message` works in forum groups only. Topic 1 is General, where messages without a topic live. `send_message` takes the id of a topic as `list_topics` gives it; the id of an ordinary message is refused. A link to a topic in a chat that has no topics is read as a link to the chat.
+- Search matches whole words and word prefixes, not arbitrary substrings. `from` takes a numeric user id or `me` and needs `chat`. `exclude_bots` drops hits written by bots after the fact, so a page can come back shorter than `limit`.
+- `brief: true` in `get_messages` and `search_messages` is for scanning a long chat without filling the agent's context: each message keeps its id, date, sender, topic, reply target and kind of media, its text is cut to 300 characters with a `… [+N chars]` marker, and links, reactions, buttons, edit dates and message links are left out. Read a message in full with `get_messages message_ids`.
+- `get_chat` gives the latest pinned message as `pinned_message_id`. Every pin is found with `search_messages filter=pinned`, and in a forum group each topic has pins of its own: add `topic_id`.
+- `topic_id` in `get_messages`, `search_messages` and `send_message` works in forum groups only. Topic 1 is General, where messages without a topic live. A search in one topic covers only that topic's messages; when it finds nothing, the result says so in `hint`. `send_message` takes the id of a topic as `list_topics` gives it; the id of an ordinary message is refused. A link to a topic in a chat that has no topics is read as a link to the chat.
 - A message with `viewable: true` can be shown with `view_media`. `view_once: true` marks media the server never opens.
 - Messages of bots and channels list their inline buttons as `buttons`: at most 20, labels cut to 64 characters, a `url` on link buttons. Nothing can press them, and reply keyboards are not shown.
 - `seen` (in `list_chats` and `get_unanswered`) and `seen_up_to_id` (in `get_chat` and `get_messages`) say how far the other side has read your messages. They appear in one-to-one chats only.
@@ -572,7 +575,7 @@ Boolean variables accept `1`/`true`/`yes`/`on` and `0`/`false`/`no`/`off`. Chat 
 
 </details>
 
-## ⚠️ Limitations
+## Limitations
 
 - Text, and files from the upload folder sent as documents. No compressed photos or albums, no markdown or HTML formatting of outgoing text, no link previews, at most 4096 characters per message and 1024 per caption.
 - No editing. Deleting covers only what the server itself sent in the last 10 minutes or scheduled, and only until the server restarts. Reactions are one standard emoji.
@@ -589,11 +592,11 @@ Boolean variables accept `1`/`true`/`yes`/`on` and `0`/`false`/`no`/`off`. Chat 
 
 <a id="ru"></a>
 
-## 🇷🇺 По-русски
+## По-русски
 
 MCP-сервер для личного аккаунта Telegram. Агент (Claude, Cursor и другие MCP-клиенты) читает ваши чаты, ищет сообщения, пересказывает непрочитанное и показывает, кто ждёт ответа. Сервер работает на вашем компьютере через stdio и по умолчанию только читает. Черновики, отправку, файлы, пересылку, реакции, отметку о прочтении, порядок в списке чатов (архив, отключение уведомлений, метка «непрочитано»), расшифровку голосовых, скачивание и экспорт вы включаете по отдельности в `TELEGRAM_ALLOW`. По умолчанию отправлять можно только в «Избранное»: с лимитами, подтверждением и журналом, куда текст сообщений не попадает. Сервер удаляет только своё: сообщение, которое сам отправил за последние 10 минут или запланировал. Чаты с кодами входа закрыты, и ни одна настройка их не открывает. Входите вы сами, в своём терминале, командой `login`: код и пароль агент не видит. Это пользовательский аккаунт, а не бот, и Telegram может ограничить его за поведение, похожее на автоматизацию. Установка описана в разделе [Setup](#setup).
 
-## 🛠️ Development
+## Development
 
 ```sh
 git clone https://github.com/krax1337/mcp-server-tg && cd mcp-server-tg
@@ -628,7 +631,7 @@ Dependencies are pinned to exact versions, and installs use `--ignore-scripts`. 
 
 </details>
 
-## 🙏 Acknowledgements
+## Acknowledgements
 
 Built on [mtcute](https://github.com/mtcute/mtcute) (MIT) and the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk). The access-control ideas were informed by [chigwell/telegram-mcp](https://github.com/chigwell/telegram-mcp) (Apache-2.0). No code was copied.
 

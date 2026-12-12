@@ -3,7 +3,7 @@ import * as z from 'zod/v4';
 import { sends } from '../telegram/service.js';
 import { type ToolContext, clientCanAsk, compact, jsonResult, untrusted } from './context.js';
 import { afterId, chatRef, chatType, dateInput, dateRange, mediaFilter, messageId, toDate } from './schemas.js';
-import { chatInfoView, chatView, dialogView, formatDate, messageView, topicView } from './views.js';
+import { BRIEF_TEXT, chatInfoView, chatView, dialogView, formatDate, messageView, topicView } from './views.js';
 
 /** How far back get_unanswered looks when no `since` is given. */
 const UNANSWERED_DAYS = 30;
@@ -26,6 +26,14 @@ const READ_ONLY = { readOnlyHint: true, openWorldHint: true } as const;
  * timeout, and many clients give up on a call after 60 seconds.
  */
 const WAIT_MAX_SECONDS = 45;
+
+/** A long chat read in full fills the model's context before it has found anything. */
+const brief = z
+  .boolean()
+  .default(false)
+  .describe(
+    `Short messages, for scanning a long chat: text cut to ${BRIEF_TEXT} characters (the cut is marked), without links, reactions, buttons, edit dates and message links. Read a message in full with get_messages message_ids`,
+  );
 
 export function registerReadTools(server: McpServer, ctx: ToolContext): void {
   server.registerTool(
@@ -113,7 +121,7 @@ export function registerReadTools(server: McpServer, ctx: ToolContext): void {
     {
       title: 'Chat details',
       description:
-        'Details of one chat: description / bio, member count, whether the account can write there, pinned message, unread counts, the id up to which messages are read, in a one-to-one chat the id up to which the other side has read the account\'s messages (seen_up_to_id), and the unsent draft.',
+        'Details of one chat, under `chat`: description / bio (`about`), member count, whether the account can write there, the id of the latest pinned message (`pinned_message_id`; read it with get_messages message_ids, and list every pin with search_messages filter "pinned", in a forum group per topic with topic_id), unread counts, the id up to which messages are read, in a one-to-one chat the id up to which the other side has read the account\'s messages (seen_up_to_id), and the unsent draft.',
       inputSchema: z.strictObject({ chat: chatRef }),
       annotations: READ_ONLY,
     },
@@ -140,10 +148,11 @@ export function registerReadTools(server: McpServer, ctx: ToolContext): void {
         until: dateInput.optional().describe('Only messages up to this local date (inclusive) or date-time'),
         topic_id: messageId.optional().describe('Only this forum topic (ids from list_topics)'),
         comments_of: messageId.optional().describe('The comments under this post of the channel given as chat. Not with topic_id, after_id, around_id or message_ids'),
+        brief,
       }),
       annotations: READ_ONLY,
     },
-    async ({ chat, limit, before_id, after_id, around_id, message_ids, since, until, topic_id, comments_of }) => {
+    async ({ chat, limit, before_id, after_id, around_id, message_ids, since, until, topic_id, comments_of, brief }) => {
       const result = await ctx.connected().messages({
         chat,
         limit,
@@ -162,7 +171,7 @@ export function registerReadTools(server: McpServer, ctx: ToolContext): void {
             chat: chatView(result.chat),
             comments_chat: result.comments ? (result.comments.chat ? chatView(result.comments.chat) : { id: result.comments.chatId }) : undefined,
             seen_up_to_id: result.seenUpToId,
-            messages: result.messages.map((message) => messageView(message)),
+            messages: result.messages.map((message) => messageView(message, { brief })),
             more: result.full ? true : undefined,
           },
           ['messages'],
@@ -208,21 +217,28 @@ export function registerReadTools(server: McpServer, ctx: ToolContext): void {
         since: dateInput.optional().describe('Only messages from this local date or date-time on'),
         until: dateInput.optional().describe('Only messages up to this local date (inclusive) or date-time'),
         filter: mediaFilter.optional(),
-        topic_id: messageId.optional().describe('Only this forum topic. Needs chat.'),
+        topic_id: messageId.optional().describe('Only this forum topic. Needs chat. Without it the whole chat is searched, and every hit names its topic_id'),
+        exclude_bots: z.boolean().default(false).describe('Leave out messages written by bots. A page can then be shorter than limit'),
         limit: z.number().int().min(1).max(50).default(20),
         cursor: z.string().max(200).optional().describe('next_cursor of the previous call, with the same filters'),
+        brief,
       }),
       annotations: READ_ONLY,
     },
-    async ({ query, chat, from, since, until, filter, topic_id, limit, cursor }) => {
-      const result = await ctx.connected().search({ query, chat, from, filter, topicId: topic_id, limit, cursor, ...dateRange(since, until) });
+    async ({ query, chat, from, since, until, filter, topic_id, exclude_bots, limit, cursor, brief }) => {
+      const result = await ctx.connected().search({ query, chat, from, filter, topicId: topic_id, excludeBots: exclude_bots, limit, cursor, ...dateRange(since, until) });
       return jsonResult(
         compact(
           {
             note: untrusted(result.messages.length > 0 || (result.chat !== null && !result.chat.isSelf)),
             chat: result.chat ? chatView(result.chat) : undefined,
-            messages: result.messages.map((message) => messageView(message, { withChat: result.chat === null })),
+            messages: result.messages.map((message) => messageView(message, { withChat: result.chat === null, brief })),
             next_cursor: result.nextCursor,
+            // An empty answer from one topic reads as "the chat has none" unless it says what was searched.
+            hint:
+              topic_id !== undefined && cursor === undefined && result.messages.length === 0
+                ? 'Nothing in this topic matches. A topic holds only its own messages: search without topic_id to look in the whole chat, where every hit names its topic_id.'
+                : undefined,
           },
           ['messages'],
         ),

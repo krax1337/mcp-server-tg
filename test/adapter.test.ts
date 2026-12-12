@@ -195,6 +195,14 @@ describe('messages', () => {
     expect(reply.link).toBe(`https://t.me/c/${FORUM}/60`);
   });
 
+  it('puts the message that opens a topic into that topic', () => {
+    const opening = new Message(
+      { _: 'messageService', id: 42, peerId: { _: 'peerChannel', channelId: FORUM }, fromId: { _: 'peerUser', userId: 2001 }, date: DATE, action: { _: 'messageActionTopicCreate', title: 'Deploys', iconColor: 0 } },
+      peers,
+    );
+    expect(messageToRaw(opening)).toMatchObject({ id: 42, action: 'topic_created', topicId: 42 });
+  });
+
   it('names who a forwarded message came from', () => {
     const raw = messageToRaw(
       new Message(

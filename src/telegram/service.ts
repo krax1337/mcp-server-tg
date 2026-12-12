@@ -240,6 +240,8 @@ export interface SearchInput {
   until?: Date;
   filter?: MediaFilter;
   topicId?: number;
+  /** Drop hits written by bots, which answer in many groups and crowd a page. */
+  excludeBots?: boolean;
   limit: number;
   cursor?: string;
 }
@@ -1014,6 +1016,7 @@ export class TelegramService {
     let messages = found.items.filter((message) => message.chatId === chatId).sort((a, b) => b.id - a.id);
     // Telegram ignores the sender in a private chat and returns both sides, so the sender is checked here as well.
     if (fromId !== undefined) messages = messages.filter((message) => message.sender?.id === fromId);
+    if (input.excludeBots) messages = messages.filter((message) => message.sender?.kind !== 'bot');
     return { chat: resolved.peer, messages, nextCursor: found.next === null ? null : String(found.next) };
   }
 
@@ -1043,6 +1046,7 @@ export class TelegramService {
       for (const message of found.items) {
         const chat = message.chat;
         if (!chat || chat.id !== message.chatId) continue;
+        if (input.excludeBots && message.sender?.kind === 'bot') continue;
         // Global search only covers chats the account is in; a group it left does not count as one.
         const known = chat.isSelf || this.index.has(chat.id) || chat.kind === 'user' || chat.kind === 'bot' || chat.isMember === true;
         if (this.policy.read(this.subject(chat), { known, folderIds }).ok) messages.push(message);

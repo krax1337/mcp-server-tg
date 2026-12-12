@@ -8,7 +8,7 @@ MCP server over stdio that gives an agent one personal Telegram account through 
 2. A change that touches a safety rule comes with a test that fails without it. Break the rule by hand once and watch the test fail.
 3. A change to `src/telegram/mtcute-gateway.ts`, `client.ts`, `sqlite-storage.ts`, `src/cli/login.ts` or the shutdown paths of `src/index.ts` cannot be proven offline. Say so in the hand-off: the owner checks it with `login` and `status` against a real session. Never run `login`, `status`, `chats`, `logout` or the server against real Telegram yourself.
 4. A new way of reading gets a check in `checkReading` (`src/cli/status.ts`). Where a second request has to agree with a first one, compare the two: a count does not catch a wrong page. A check says `FAIL` only for a fault of the server, never for what the account happens to hold or for a message that arrived between two requests. A message deleted between the two requests of a comparison is the one case left, and the README tells the user to run `status` again. Telegram's export mode (`openExport`) gets no check: asking for it can put a notice on the user's devices.
-5. A new tool, parameter or capability also changes `instructions()` in `src/server.ts` and the README: the tools table, the annotations table, the tools badge, "Access levels" and the Russian section. A new setting follows the rule under Conventions.
+5. A new tool, parameter or capability also changes `instructions()` in `src/server.ts` and the README: the tools table, the annotations table, "Access levels" with its drawing of the switches (`.github/assets/access.svg`, and the count in `banner.svg`) and the Russian section. A new setting follows the rule under Conventions.
 
 ## Invariants
 
